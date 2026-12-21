@@ -14,13 +14,13 @@
     "@prompt-hub/core": "workspace:*",
     "@prompt-hub/db": "workspace:*",
     "hono": "^4.13.13",
-    "jose": "^6.2.13",
+    "jose": "^6.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.4.6",
-    "@types/node": "^26.6.5",
-    "vitest": "^5.0.5",
-    "wrangler": "^4.151.3"
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@types/node": "^26.6.12",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
   }
 }
