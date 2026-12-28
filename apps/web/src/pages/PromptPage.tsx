@@ -171,6 +171,7 @@ export function PromptPage({
               size="small"
               leadingVisual={PencilIcon}
               aria-pressed={mode === "edit"}
+              aria-keyshortcuts="e"
               onClick={() => {
                 setMode(mode === "edit" ? "view" : "edit");
               }}
@@ -181,6 +182,7 @@ export function PromptPage({
               size="small"
               leadingVisual={HistoryIcon}
               aria-pressed={mode === "history"}
+              aria-keyshortcuts="h"
               count={detail.versionCount}
               onClick={() => {
                 setMode(mode === "history" ? "view" : "history");
@@ -393,6 +395,7 @@ export function PromptPage({
                 )}
                 <Button
                   type="submit"
+                  aria-keyshortcuts="c"
                   variant="primary"
                   leadingVisual={copyState === "copied" ? CheckIcon : CopyIcon}
                   block

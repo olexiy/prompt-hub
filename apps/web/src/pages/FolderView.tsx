@@ -276,6 +276,7 @@ export function FolderView({
                 </Button>
                 <Button
                   variant="primary"
+                  aria-keyshortcuts="n"
                   leadingVisual={PlusIcon}
                   onClick={() => {
                     setCreating("prompt");
