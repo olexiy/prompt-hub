@@ -1,5 +1,11 @@
 import { routePath, signInPath, type Route, type Theme } from "@prompt-hub/core";
-import { DeviceDesktopIcon, MoonIcon, SearchIcon, SunIcon } from "@primer/octicons-react";
+import {
+  DeviceDesktopIcon,
+  MoonIcon,
+  SearchIcon,
+  SidebarCollapseIcon,
+  SunIcon,
+} from "@primer/octicons-react";
 import { ActionList, ActionMenu, Button, IconButton, TextInput } from "@primer/react";
 import { Fragment, useState } from "react";
 import type { Me } from "../api";
@@ -71,11 +77,16 @@ function Breadcrumb({ route }: { route: Route }) {
 export function Header({
   me,
   route,
+  treeOpen,
+  onTree,
   onTheme,
   onSignOut,
 }: {
   me: Me;
   route: Route;
+  /** The navigation tree (#46). */
+  treeOpen: boolean;
+  onTree: () => void;
   onTheme: (theme: Theme) => void;
   onSignOut: () => void;
 }) {
@@ -96,6 +107,14 @@ export function Header({
     <header className="ph-header">
       <SkipLink />
       <div className="ph-header-inner">
+        <IconButton
+          icon={SidebarCollapseIcon}
+          variant="invisible"
+          aria-label={t("tree.title")}
+          aria-expanded={treeOpen}
+          aria-keyshortcuts="b"
+          onClick={onTree}
+        />
         <RouterLink href="/" className="ph-logo" aria-label={t("header.home")} muted>
           <span className="ph-logo-mark" aria-hidden="true">
             {"{ }"}

@@ -108,6 +108,12 @@ export interface ProjectSummary {
   updatedAt: string;
 }
 
+/** Everything in a project by name, for the navigation tree (#46). */
+export interface ProjectTree {
+  folders: { path: string[]; name: string }[];
+  prompts: { path: string[]; title: string }[];
+}
+
 export interface PromptSummary {
   slug: string;
   title: string;

@@ -762,3 +762,27 @@ button.ph-topic:hover,
   gap: 8px;
   align-items: flex-end;
 }
+
+/* Navigation tree beside the page (#46) */
+.ph-with-tree {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+.ph-tree {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  padding: 16px 8px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.ph-with-tree > .ph-page {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ph-tree a,
+.ph-tree a:hover {
+  color: var(--fgColor-default);
+  text-decoration: none;
+}
