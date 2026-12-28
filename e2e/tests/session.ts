@@ -38,3 +38,18 @@ export async function api(page: Page, method: string, path: string, body?: unkno
   );
   expect(status, `${method} ${path}`).toBeLessThan(300);
 }
+
+/**
+ * Waits until the panels of the prompt at `path` have their data. A test that moves the prompt on
+ * sooner than a person could makes them ask for an address that is already gone.
+ */
+export async function panelsLoaded(page: Page, path: string, panels = ["notes"]): Promise<void> {
+  // The browser lists a request here once it has finished.
+  await page.waitForFunction(
+    (ends) => {
+      const done = performance.getEntriesByType("resource").map((entry) => entry.name);
+      return ends.every((end) => done.some((url) => url.endsWith(end)));
+    },
+    panels.map((panel) => `/${panel}/${path}`),
+  );
+}

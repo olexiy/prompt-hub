@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectFitsScreen } from "./layout";
-import { api, signIn, watchErrors } from "./session";
+import { api, panelsLoaded, signIn, watchErrors } from "./session";
 import { createUser, ownClientIp, type TestUser } from "./users";
 
 let user: TestUser;
@@ -50,10 +50,12 @@ test("save, copy and move are confirmed; a move can be undone (#90)", async ({ p
   await expect(page.getByRole("button", { name: "Copy prompt" })).toBeVisible();
 
   // Move, then undo it from the confirmation.
+  await panelsLoaded(page, "girl");
   await page.getByRole("button", { name: "Move" }).click();
   await page.getByRole("menuitemradio", { name: "Rain" }).click();
   await expect(page).toHaveURL(new RegExp(`/${handle}/clips/rain/girl$`));
   await expect(toasts.getByText("Moved to Rain")).toBeVisible();
+  await panelsLoaded(page, "rain/girl");
   await toasts.getByRole("button", { name: "Undo" }).click();
   await expect(page).toHaveURL(new RegExp(`/${handle}/clips/girl$`));
   await expect(page.getByTestId("prompt-preview")).toHaveText("In the rain");
