@@ -36,6 +36,39 @@ const search = async (s: TestSession, q: string, page = 1) => {
   return res.json<SearchResults>();
 };
 
+describe("search by meta value and tag (#89)", () => {
+  it("finds a prompt by a meta value and shows it; the tag filter works with and without words", async () => {
+    await withNewUser(async (s) => {
+      const base = await seed(s);
+      const patch = (slug: string, body: unknown) =>
+        request("PATCH", `${base}/path/${slug}`, body, s.cookie);
+      await patch("bus", { meta: { Checkpoint: "krea2_turbo", description: "Наброски к клипу" } });
+      await patch("bus", { tags: ["video"] });
+      await patch("letter", { tags: ["video"] });
+
+      const meta = await search(s, "наброс");
+      expect(meta.prompts.map((p) => p.slug)).toEqual(["bus"]);
+      expect(meta.prompts[0]?.snippet).toContain("Наброски");
+      // A field's name is not its value.
+      expect((await search(s, "checkpoint")).prompts).toEqual([]);
+
+      const byTag = async (query: string) => {
+        const res = await request("GET", `/api/search?${query}`, undefined, s.cookie);
+        expect(res.status).toBe(200);
+        return (await res.json<SearchResults>()).prompts.map((p) => p.slug).sort();
+      };
+      expect(await byTag("tag=video")).toEqual(["bus", "letter"]);
+      expect(await byTag("tag=video&q=rain")).toEqual(["bus"]);
+      expect(await byTag("tag=other")).toEqual([]);
+      expect(await byTag("tag=%27%20or%201%3D1")).toEqual([]);
+      await withNewUser(async (other) => {
+        const res = await request("GET", "/api/search?tag=video", undefined, other.cookie);
+        expect((await res.json<SearchResults>()).prompts).toEqual([]);
+      });
+    });
+  });
+});
+
 describe("search (#55)", () => {
   it("finds prompts by title and live text, in Cyrillic, German and English, by word prefix", async () => {
     await withNewUser(async (s) => {

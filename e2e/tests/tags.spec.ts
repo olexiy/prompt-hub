@@ -58,7 +58,11 @@ test("tags: set on projects and prompts in any script, filter by chip and text (
   await settings.getByLabel("Tags").fill("Video, MiniMax H3, Видео");
   await settings.getByRole("button", { name: "Save" }).click();
   const about = page.locator(".ph-about");
-  await expect(about.getByRole("button")).toHaveText(["minimax-h3", "video", "видео"]);
+  await expect(about.getByRole("list").getByRole("link")).toHaveText([
+    "minimax-h3",
+    "video",
+    "видео",
+  ]);
 
   // Prompt tags inline on the prompt page.
   await page.goto(`/${handle}/clips/bus`);
@@ -77,9 +81,24 @@ test("tags: set on projects and prompts in any script, filter by chip and text (
   await expect(page.getByText("Tag: 9s")).toBeVisible();
   await page.getByLabel("Filter by title or tag").fill("rain");
   await expect(rows).toHaveCount(0);
+  // The filter is in the URL, and an empty result offers the search (#89).
+  await expect(page).toHaveURL(/\/clips\?tag=9s$/);
+  await expect(page.getByText("No matches here.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Search everywhere/ })).toHaveAttribute(
+    "href",
+    "/search?q=rain&tag=9s",
+  );
   await page.getByRole("button", { name: "Clear tag filter" }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Rain");
+
+  // A chip on the prompt page is a link to every item with the tag, reachable by keyboard (#89).
+  await page.goto(`/${handle}/clips/bus`);
+  await page.getByRole("list", { name: "Tags" }).getByRole("link", { name: "видео" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Tagged “видео”" })).toBeVisible();
+  await expect(page.locator(".ph-search-hit")).toHaveCount(2);
+  await expectFitsScreen(page);
 
   // Dashboard: chips on the rows filter projects; text matches tags too.
   await page.goto("/");

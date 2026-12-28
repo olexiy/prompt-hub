@@ -52,6 +52,8 @@ export interface PromptHit {
 
 export interface SearchResults {
   query: string;
+  /** Tag every hit must carry (#89); "" = any. */
+  tag: string;
   page: number;
   projects: ProjectSummary[];
   prompts: PromptHit[];

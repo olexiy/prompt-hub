@@ -123,8 +123,10 @@ export const ru: Messages = {
   "import.frontMatter": "Не удалось прочитать front matter в «{name}».",
   "import.frontMatterLine": "Не удалось прочитать front matter в «{name}» (строка {line}).",
   "search.hint":
-    "Введите слово или его начало. Каждое слово должно найтись в названии, теге или текущем тексте.",
+    "Введите слово или его начало. Каждое слово должно найтись в названии, теге, мета-поле или текущем тексте.",
   "search.results": "Результаты по запросу «{query}»",
+  "search.tagged": "С тегом «{tag}»",
+  "search.noneTagged": "С тегом «{tag}» ничего нет.",
   "search.none": "По запросу «{query}» ничего не найдено. Попробуйте меньше слов или начало слова.",
   "search.projects": "Проекты",
   "search.prompts": "Промпты",
@@ -140,6 +142,8 @@ export const ru: Messages = {
     "Через запятую. Строчные буквы (любой язык), цифры и дефисы; пробелы станут дефисами.",
   "tags.invalid": "Тег «{tag}» не подходит. Можно буквы, цифры и дефисы.",
   "tags.tooMany": "Не больше {max} тегов.",
+  "project.noMatch": "Здесь ничего не найдено.",
+  "project.searchEverywhere": "Искать везде →",
   "project.filter": "Фильтр по названию или тегу",
   "settings.makePublic": "Сделать публичным",
   "settings.makePublicHint":

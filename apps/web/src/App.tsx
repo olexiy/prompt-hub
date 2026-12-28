@@ -51,6 +51,7 @@ function Frame({ locale, theme, children }: { locale: Locale; theme: Theme; chil
 export function App() {
   const pathname = usePathname();
   const searchQuery = useQueryParam("q");
+  const searchTag = useQueryParam("tag");
   const route = parseRoute(pathname);
   const [session, setSession] = useState<Session>({ kind: "loading" });
   const [version, setVersion] = useState(0);
@@ -126,7 +127,8 @@ export function App() {
     let page: ReactNode;
     if (route.name === "home") page = <Dashboard handle={me.handle} />;
     else if (route.name === "settings") page = <Settings me={me} onSave={savePrefs} />;
-    else if (route.name === "search") page = <SearchPage handle={me.handle} query={searchQuery} />;
+    else if (route.name === "search")
+      page = <SearchPage handle={me.handle} query={searchQuery} tag={searchTag} />;
     else if (route.name === "notFound") page = <NotFound />;
     else if (route.name === "project" || route.name === "item") {
       // The project root, a folder or a prompt: the API resolves the path.

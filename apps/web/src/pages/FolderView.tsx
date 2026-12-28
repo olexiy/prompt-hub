@@ -11,8 +11,8 @@ import { Banner, Button, Heading, Label, TextInput, useConfirm } from "@primer/r
 import { useRef, useState, type DragEvent } from "react";
 import { ApiError, del, patch } from "../api";
 import { useI18n } from "../i18n";
-import { navigate, RouterLink } from "../router";
-import { TagChips, TagFilter } from "../shell/Tags";
+import { navigate, RouterLink, useQueryParam } from "../router";
+import { TagChips, TagFilter, tagSearch } from "../shell/Tags";
 import { CreateForm } from "./CreateForm";
 import { ImportPrompt, readPromptFile } from "./ImportPrompt";
 import { ProjectSettings } from "./ProjectSettings";
@@ -45,13 +45,18 @@ export function FolderView({
   const [dragging, setDragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
+  // In the URL (#89), so a filtered folder can be linked and the back button works.
+  const tag = useQueryParam("tag") || null;
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
   const { owner, project, path } = listing;
   const projectUrl = `/${owner}/${project.slug}`;
   const here = [projectUrl, ...path].join("/");
   const api = `/api/projects/${owner}/${project.slug}`;
+  const setTag = (next: string | null) => {
+    navigate(next ? `${here}?tag=${encodeURIComponent(next)}` : here);
+  };
+  const everywhere = `/search?q=${encodeURIComponent(filter.trim())}${tag ? `&tag=${encodeURIComponent(tag)}` : ""}`;
   const isRoot = path.length === 0;
   const isOwner = listing.access === "owner";
   const needle = filter.trim().toLowerCase();
@@ -305,6 +310,14 @@ export function FolderView({
               {listing.folders.length === 0 && listing.prompts.length === 0 && (
                 <p className="ph-muted ph-pad">{isRoot ? t("project.empty") : t("folder.empty")}</p>
               )}
+              {hasItems && folders.length === 0 && prompts.length === 0 && (
+                <p className="ph-muted ph-pad ph-m0">
+                  {t("project.noMatch")}{" "}
+                  {isOwner && (
+                    <RouterLink href={everywhere}>{t("project.searchEverywhere")}</RouterLink>
+                  )}
+                </p>
+              )}
               {folders.map((f) => (
                 <div className="ph-box-row" key={`f-${f.slug}`}>
                   <span className="ph-file ph-folder-icon">
@@ -340,7 +353,12 @@ export function FolderView({
             <br />
             {project.description || t("project.noDescription")}
           </p>
-          <TagChips tags={project.tags} active={tag} onSelect={setTag} />
+          <TagChips
+            tags={project.tags}
+            href={isOwner ? tagSearch : undefined}
+            active={tag}
+            onSelect={setTag}
+          />
           <dl>
             <dt>{t("project.visibility")}</dt>
             <dd>

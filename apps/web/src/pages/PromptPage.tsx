@@ -23,7 +23,7 @@ import { useI18n } from "../i18n";
 import { del, patch } from "../api";
 import { navigate } from "../router";
 import { useApi } from "../useApi";
-import { TagEditor } from "../shell/Tags";
+import { TagEditor, tagSearch } from "../shell/Tags";
 import { DuplicatePrompt } from "./DuplicatePrompt";
 import { EditPrompt } from "./EditPrompt";
 import { History } from "./History";
@@ -166,6 +166,13 @@ export function PromptPage({
       <TagEditor
         key={detail.tags.join(",")}
         tags={detail.tags}
+        // A visitor has no search; the prompt's folder, filtered by the tag, is the next best.
+        href={
+          isOwner
+            ? tagSearch
+            : (tag) =>
+                `${["", handle, project, ...detail.folder].join("/")}?tag=${encodeURIComponent(tag)}`
+        }
         api={isOwner ? `${api}/path/${itemPath}` : null}
         onSaved={onChanged}
       />

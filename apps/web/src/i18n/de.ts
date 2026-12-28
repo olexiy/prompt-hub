@@ -122,8 +122,10 @@ export const de: Messages = {
   "import.frontMatter": "Das Front Matter von „{name}“ ist nicht lesbar.",
   "import.frontMatterLine": "Das Front Matter von „{name}“ ist nicht lesbar (Zeile {line}).",
   "search.hint":
-    "Gib ein Wort oder seinen Anfang ein. Jedes Wort muss in einem Titel, Tag oder dem aktuellen Text vorkommen.",
+    "Gib ein Wort oder seinen Anfang ein. Jedes Wort muss in einem Titel, Tag, Meta-Feld oder dem aktuellen Text vorkommen.",
   "search.results": "Ergebnisse für „{query}“",
+  "search.tagged": "Mit Tag „{tag}“",
+  "search.noneTagged": "Nichts hat das Tag „{tag}“.",
   "search.none": "Nichts gefunden für „{query}“. Versuche weniger Wörter oder einen Wortanfang.",
   "search.projects": "Projekte",
   "search.prompts": "Prompts",
@@ -140,6 +142,8 @@ export const de: Messages = {
   "tags.invalid":
     "Der Tag „{tag}“ ist nicht erlaubt. Erlaubt sind Buchstaben, Ziffern und Bindestriche.",
   "tags.tooMany": "Höchstens {max} Tags.",
+  "project.noMatch": "Hier keine Treffer.",
+  "project.searchEverywhere": "Überall suchen →",
   "project.filter": "Nach Titel oder Tag filtern",
   "settings.makePublic": "Öffentlich machen",
   "settings.makePublicHint":
