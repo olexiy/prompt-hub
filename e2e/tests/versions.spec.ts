@@ -77,7 +77,7 @@ test("new version by button, history, restore, plain save edits in place", async
   await page.getByRole("button", { name: "View" }).last().click();
   await expect(page.getByTestId("version-body")).toHaveText("Dear {{name}}, first draft.");
   await page.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByText("Restored v1")).toBeVisible();
+  await expect(page.getByText("Restored from v1")).toBeVisible();
 
   await page.getByRole("button", { name: /History/ }).click();
   await expect(page.getByTestId("prompt-preview")).toContainText("first draft");

@@ -1,5 +1,14 @@
-import { suggestSlug, syncDefinitions, type VariableDef } from "@prompt-hub/core";
-import { Banner, Button, FormControl, Textarea, TextInput } from "@primer/react";
+import { suggestSlug, syncDefinitions, type VariableDef, type Visibility } from "@prompt-hub/core";
+import {
+  Banner,
+  Button,
+  FormControl,
+  Heading,
+  Radio,
+  RadioGroup,
+  Textarea,
+  TextInput,
+} from "@primer/react";
 import { useState } from "react";
 import { ApiError, post } from "../api";
 import { useI18n } from "../i18n";
@@ -14,6 +23,7 @@ export function CreateForm({
   action,
   extra = {},
   urlPrefix,
+  place,
   onCreated,
   onCancel,
 }: {
@@ -22,6 +32,8 @@ export function CreateForm({
   /** Fields sent along, e.g. the folder a prompt or subfolder goes into. */
   extra?: Record<string, unknown>;
   urlPrefix: string;
+  /** Name of the project or folder it goes into; none for a project. */
+  place?: string;
   onCreated: (slug: string) => void;
   onCancel: () => void;
 }) {
@@ -30,6 +42,7 @@ export function CreateForm({
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [text, setText] = useState("");
+  const [visibility, setVisibility] = useState<Visibility>("PRIVATE");
   const [defs, setDefs] = useState<VariableDef[]>([]);
   const variables = kind === "prompt" ? syncDefinitions(text, defs) : [];
   const [busy, setBusy] = useState(false);
@@ -41,7 +54,7 @@ export function CreateForm({
     setError(null);
     const fields =
       kind === "project"
-        ? { slug: effectiveSlug, name, description: text }
+        ? { slug: effectiveSlug, name, description: text, visibility }
         : kind === "folder"
           ? { slug: effectiveSlug, name }
           : { slug: effectiveSlug, title: name, body: text, variables: filledDefs(variables) };
@@ -63,6 +76,11 @@ export function CreateForm({
         void submit();
       }}
     >
+      <Heading as="h2" className="ph-h2">
+        {kind === "project"
+          ? t("dashboard.newProject")
+          : t(kind === "folder" ? "folder.newIn" : "project.newPromptIn", { name: place ?? "" })}
+      </Heading>
       {error && (
         <Banner variant="critical" title={error} hideTitle description={error} layout="compact" />
       )}
@@ -113,6 +131,27 @@ export function CreateForm({
           />
           {kind === "prompt" && <FormControl.Caption>{t("form.bodyHint")}</FormControl.Caption>}
         </FormControl>
+      )}
+      {kind === "project" && (
+        <RadioGroup
+          name="visibility"
+          onChange={(value) => {
+            setVisibility(value === "PUBLIC" ? "PUBLIC" : "PRIVATE");
+          }}
+        >
+          <RadioGroup.Label>{t("project.visibility")}</RadioGroup.Label>
+          {(["PRIVATE", "PUBLIC"] as const).map((v) => (
+            <FormControl key={v}>
+              <Radio value={v} checked={visibility === v} />
+              <FormControl.Label>
+                {v === "PUBLIC" ? t("dashboard.public") : t("dashboard.private")}
+              </FormControl.Label>
+              <FormControl.Caption>
+                {v === "PUBLIC" ? t("settings.makePublicHint") : t("form.privateHint")}
+              </FormControl.Caption>
+            </FormControl>
+          ))}
+        </RadioGroup>
       )}
       {kind === "prompt" && <PlaceholderWarning body={text} />}
       {variables.length > 0 && <VariableDefs defs={variables} onChange={setDefs} />}

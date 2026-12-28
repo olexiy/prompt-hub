@@ -18,3 +18,7 @@ export async function expectFitsScreen(page: Page): Promise<void> {
   expect(scrollWidth, "page wider than the screen").toBeLessThanOrEqual(clientWidth);
   expect(smallFields, "form fields under 16px on a phone").toEqual([]);
 }
+
+/** The colour mode the page is shown in: "auto", "light" or "dark". */
+export const colorMode = (page: Page) =>
+  page.locator("[data-color-mode]").first().getAttribute("data-color-mode");

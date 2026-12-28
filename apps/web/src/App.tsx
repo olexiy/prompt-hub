@@ -72,7 +72,9 @@ export function App() {
   const browserLocale = pickLocale(navigator.languages);
   const me = session.kind === "signed-in" ? session.me : null;
   const locale = me?.locale ?? browserLocale;
-  const theme = me?.theme ?? "system";
+  // A theme picked in Settings shows at once, before it is saved (#92).
+  const [preview, setPreview] = useState<Theme | null>(null);
+  const theme = preview ?? me?.theme ?? "system";
 
   /** Applies the change at once and saves it; rolls back if the API refuses. */
   async function savePrefs(changes: Partial<Pick<Me, "locale" | "theme">>) {
@@ -106,7 +108,7 @@ export function App() {
     content = (
       <>
         <VisitorHeader route={route} />
-        <main className="ph-page">
+        <main className="ph-page" id="content" tabIndex={-1}>
           <ItemPage
             key={pathname}
             access="public"
@@ -133,7 +135,8 @@ export function App() {
   } else {
     let page: ReactNode;
     if (route.name === "home") page = <Dashboard handle={me.handle} />;
-    else if (route.name === "settings") page = <Settings me={me} onSave={savePrefs} />;
+    else if (route.name === "settings")
+      page = <Settings me={me} onTheme={setPreview} onSave={savePrefs} />;
     else if (route.name === "search")
       page = <SearchPage handle={me.handle} query={searchQuery} tag={searchTag} />;
     else if (route.name === "notFound") page = <NotFound />;
@@ -155,6 +158,7 @@ export function App() {
           me={me}
           route={route}
           onTheme={(next) => {
+            setPreview(null);
             void savePrefs({ theme: next }).catch(() => undefined);
           }}
           onSignOut={() => {
@@ -163,7 +167,9 @@ export function App() {
             });
           }}
         />
-        <main className="ph-page">{page}</main>
+        <main className="ph-page" id="content" tabIndex={-1}>
+          {page}
+        </main>
       </>
     );
   }

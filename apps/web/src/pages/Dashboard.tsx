@@ -44,14 +44,9 @@ export function Dashboard({ handle }: { handle: string }) {
   return (
     <div className="ph-dash">
       <aside className="ph-side">
-        <div className="ph-side-head">
-          <Heading as="h2" className="ph-h2">
-            {t("dashboard.projects")}
-          </Heading>
-          <Button size="small" variant="primary" leadingVisual={PlusIcon} onClick={newProject}>
-            {t("dashboard.new")}
-          </Button>
-        </div>
+        <Heading as="h2" className="ph-h2">
+          {t("dashboard.projects")}
+        </Heading>
         <ul className="ph-side-list">
           {projects.map((p) => (
             <li key={p.slug}>
@@ -66,7 +61,7 @@ export function Dashboard({ handle }: { handle: string }) {
         <div className="ph-toolbar">
           <TextInput
             className="ph-grow"
-            placeholder={t("dashboard.filter")}
+            placeholder={t("form.filter")}
             aria-label={t("dashboard.filter")}
             value={filter}
             onChange={(e) => {

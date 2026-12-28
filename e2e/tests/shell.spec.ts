@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectFitsScreen } from "./layout";
+import { colorMode, expectFitsScreen } from "./layout";
 import { createUser, ownClientIp, type TestUser } from "./users";
 
 let user: TestUser;
@@ -29,9 +29,6 @@ async function signIn(page: Page) {
 }
 
 /** Primer's ThemeProvider marks its element with the active mode. */
-const colorMode = (page: Page) =>
-  page.locator("[data-color-mode]").first().getAttribute("data-color-mode");
-
 test("language and theme switch, persist across reloads and sessions", async ({ page }) => {
   const errors = collectErrors(page);
   await signIn(page);

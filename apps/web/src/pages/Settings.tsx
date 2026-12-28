@@ -9,23 +9,42 @@ import {
   Select,
   TextInput,
 } from "@primer/react";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Me } from "../api";
 import { ApiTokens } from "./ApiTokens";
 import { LANGUAGE_NAMES, useI18n } from "../i18n";
 
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+  };
+}
+
 /** Account settings (mockup: account): handle (read-only for now), language and theme. */
 export function Settings({
   me,
+  onTheme,
   onSave,
 }: {
   me: Me;
+  /** Shows a theme before it is saved; null goes back to the saved one. */
+  onTheme: (theme: Theme | null) => void;
   onSave: (changes: { locale: Locale; theme: Theme }) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [locale, setLocale] = useState<Locale>(me.locale);
   const [theme, setTheme] = useState<Theme>(me.theme);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  const section = useSyncExternalStore(subscribeToHash, () => window.location.hash) || "#profile";
+  // Leaving without saving takes the preview back.
+  useEffect(
+    () => () => {
+      onTheme(null);
+    },
+    [onTheme],
+  );
 
   async function save() {
     setStatus("saving");
@@ -40,9 +59,17 @@ export function Settings({
   return (
     <div className="ph-settings">
       <nav className="ph-settings-nav" aria-label={t("settings.title")}>
-        <a href="#profile">{t("settings.profile")}</a>
-        <a href="#appearance">{t("settings.appearance")}</a>
-        <a href="#tokens">{t("tokens.title")}</a>
+        {(
+          [
+            ["#profile", t("settings.profile")],
+            ["#appearance", t("settings.appearance")],
+            ["#tokens", t("tokens.title")],
+          ] as const
+        ).map(([href, name]) => (
+          <a key={href} href={href} aria-current={section === href ? "true" : undefined}>
+            {name}
+          </a>
+        ))}
       </nav>
       <div className="ph-settings-main">
         <Heading as="h1" className="ph-h2" id="profile">
@@ -85,7 +112,10 @@ export function Settings({
           <RadioGroup
             name="theme"
             onChange={(value) => {
-              if (value) setTheme(value as Theme);
+              if (value) {
+                setTheme(value as Theme);
+                onTheme(value as Theme);
+              }
               setStatus("idle");
             }}
           >

@@ -107,6 +107,8 @@ function MetaEditor({
       .map(([key, value], id) => ({ id, key, value })),
   );
   const [nextId, setNextId] = useState(custom.length);
+  // Rows added here take the focus when they appear (#92); the ones already saved do not.
+  const [stored] = useState(custom.length);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -180,6 +182,7 @@ function MetaEditor({
         <fieldset key={r.id} className="ph-meta-row">
           <legend className="ph-sr-only">{t("meta.custom")}</legend>
           <TextInput
+            autoFocus={r.id >= stored}
             aria-label={t("meta.fieldName")}
             placeholder={t("meta.fieldName")}
             maxLength={META_KEY_MAX}

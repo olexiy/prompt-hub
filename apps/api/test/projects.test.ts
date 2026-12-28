@@ -172,6 +172,7 @@ describe("authorisation", () => {
       ["POST", "/api/projects/a/b/prompts"],
       ["GET", "/api/projects/a/b/path/c"],
       ["POST", "/api/projects/a/b/folders"],
+      ["GET", "/api/projects/a/b/contents/c"],
       ["DELETE", "/api/projects/a/b/path/c"],
       ["PATCH", "/api/projects/a/b"],
       ["DELETE", "/api/projects/a/b"],
@@ -225,6 +226,14 @@ describe("folders", () => {
       // All folders as paths, for move pickers.
       const all = await (await get("/folders")).json<{ folders: { path: string[] }[] }>();
       expect(all.folders.map((f) => f.path.join("/"))).toEqual(["shots", "shots/night"]);
+
+      // What a folder holds at any depth, asked before it is deleted (#92).
+      expect(await (await get("/contents/shots")).json()).toEqual({
+        folders: 1,
+        prompts: 1,
+        versions: 1,
+      });
+      expect((await get("/contents/bus-stop")).status).toBe(404);
 
       // A folder and a prompt cannot share a slug in the same parent.
       expect((await post("/folders", { slug: "bus-stop", name: "Clash" })).status).toBe(409);

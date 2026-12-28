@@ -1,4 +1,4 @@
-import type { FolderListing, PromptFile } from "@prompt-hub/core";
+import type { FolderContents, FolderListing, PromptFile } from "@prompt-hub/core";
 import {
   DownloadIcon,
   FileDirectoryFillIcon,
@@ -9,7 +9,7 @@ import {
 } from "@primer/octicons-react";
 import { Banner, Button, Heading, Label, TextInput, useConfirm } from "@primer/react";
 import { useRef, useState, type DragEvent } from "react";
-import { ApiError, del, patch } from "../api";
+import { ApiError, del, get, patch } from "../api";
 import { useI18n } from "../i18n";
 import { navigate, RouterLink, useQueryParam } from "../router";
 import { TagChips, TagFilter, tagSearch } from "../shell/Tags";
@@ -119,9 +119,25 @@ export function FolderView({
     : {};
 
   async function remove() {
+    let inside: FolderContents;
+    try {
+      inside = await get<FolderContents>(`${api}/contents/${path.join("/")}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("error.generic"));
+      return;
+    }
+    const { folders: subfolders, prompts: inPrompts, versions } = inside;
     const ok = await confirm({
       title: t("folder.delete"),
-      content: t("folder.confirmDelete", { name: listing.name }),
+      content:
+        subfolders + inPrompts === 0
+          ? t("folder.confirmDeleteEmpty", { name: listing.name })
+          : t("folder.confirmDelete", {
+              name: listing.name,
+              folders: String(subfolders),
+              prompts: String(inPrompts),
+              versions: String(versions),
+            }),
       confirmButtonContent: t("item.delete"),
       cancelButtonContent: t("item.cancel"),
       confirmButtonType: "danger",
@@ -185,9 +201,14 @@ export function FolderView({
                   </Button>
                 </form>
               ) : (
-                <Heading as="h1" className="ph-h2 ph-grow">
-                  {isRoot ? t("project.prompts") : listing.name}
+                <Heading as="h1" className={isRoot ? "ph-h1 ph-grow" : "ph-h2 ph-grow"}>
+                  {listing.name}
                 </Heading>
+              )}
+              {isRoot && (
+                <Label>
+                  {project.visibility === "PUBLIC" ? t("dashboard.public") : t("dashboard.private")}
+                </Label>
               )}
               {isRoot && isOwner && (
                 <Button
@@ -219,7 +240,13 @@ export function FolderView({
             {error && <p className="ph-warn">{error}</p>}
             {isOwner && (
               <div className="ph-toolbar">
-                <span className="ph-grow" />
+                {isRoot ? (
+                  <Heading as="h2" className="ph-h2 ph-grow">
+                    {t("project.prompts")}
+                  </Heading>
+                ) : (
+                  <span className="ph-grow" />
+                )}
                 <input
                   ref={picker}
                   type="file"
@@ -276,6 +303,7 @@ export function FolderView({
               <CreateForm
                 key={creating}
                 kind={creating}
+                place={listing.name}
                 action={`${api}/${creating === "folder" ? "folders" : "prompts"}`}
                 extra={creating === "folder" ? { parent: path } : { folder: path }}
                 urlPrefix={`${window.location.host}${here}`}
@@ -291,7 +319,7 @@ export function FolderView({
               <div className="ph-row ph-wrap">
                 <TextInput
                   className="ph-grow"
-                  placeholder={t("project.filter")}
+                  placeholder={t("form.filter")}
                   aria-label={t("project.filter")}
                   value={filter}
                   onChange={(e) => {
