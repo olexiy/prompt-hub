@@ -2,7 +2,6 @@
 
 Observations that are not decisions: measurements, surprises, things that did not work. Newest first, dated.
 
-
 ## 2026-12-28 — The daily scan stayed red for two months, and it blocked Dependabot too (#109)
 
 - The `audit` job (`pnpm audit --prod`) failed on **hono 4.13.13**, our only affected runtime dependency (mount/wildcard middleware bypass, `csrf()`, form validator, `css` helper, Lambda adapter). OSV also flagged dev tooling: vite, ws, cross-spawn, minimatch, semver.
