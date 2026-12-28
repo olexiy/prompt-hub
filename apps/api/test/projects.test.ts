@@ -211,6 +211,9 @@ describe("folders", () => {
       expect(shots.folders).toEqual([{ slug: "night", name: "Night шоты" }]);
       const tram = await (await get("/path/shots/night/tram")).json<PromptDetail>();
       expect(tram).toMatchObject({ kind: "prompt", title: "Tram", folder: ["shots", "night"] });
+      // Display names along the path, for the breadcrumb (#91).
+      expect(tram).toMatchObject({ crumbs: [newProject.name, "Shots", "Night шоты", "Tram"] });
+      expect(shots).toMatchObject({ crumbs: [newProject.name, "Shots"] });
       expect((await get("/path/shots/nope")).status).toBe(404);
       expect((await get("/path/Shots")).status).toBe(404);
 

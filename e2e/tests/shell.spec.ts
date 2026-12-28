@@ -111,11 +111,11 @@ test("GitHub-like URLs render the shell with breadcrumbs; unknown paths say not 
   await expect(page.getByRole("heading", { name: "Bus stop" })).toBeVisible();
   const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
   if (await crumb.isVisible()) {
-    await expect(crumb.getByRole("link")).toHaveText([handle, "comfy-h3", "shots", "bus-stop-9s"]);
-    await crumb.getByRole("link", { name: "shots" }).click();
+    await expect(crumb.getByRole("link")).toHaveText([handle, "Comfy H3", "Shots", "Bus stop"]);
+    await crumb.getByRole("link", { name: "Shots" }).click();
     await expect(page).toHaveURL(new RegExp(`/${handle}/comfy-h3/shots$`));
     await expect(page.getByRole("heading", { name: "Shots" })).toBeVisible();
-    await crumb.getByRole("link", { name: "comfy-h3" }).click();
+    await crumb.getByRole("link", { name: "Comfy H3" }).click();
     await expect(page.getByRole("heading", { name: "Prompts" })).toBeVisible();
   }
 

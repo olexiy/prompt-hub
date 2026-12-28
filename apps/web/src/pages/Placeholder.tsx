@@ -1,4 +1,4 @@
-import type { Route } from "@prompt-hub/core";
+import { signInPath, type Route } from "@prompt-hub/core";
 import { Heading, Text } from "@primer/react";
 import { useI18n } from "../i18n";
 import { RouterLink } from "../router";
@@ -24,7 +24,8 @@ export function Placeholder({ route }: { route: Route }) {
   );
 }
 
-export function NotFound() {
+/** A signed-out visitor may simply lack access, so they are offered to sign in and come back. */
+export function NotFound({ signedOut = false }: { signedOut?: boolean }) {
   const { t } = useI18n();
   return (
     <div className="ph-blank">
@@ -34,7 +35,16 @@ export function NotFound() {
       <Text as="p" className="ph-muted">
         {t("notFound.body", { path: window.location.pathname })}
       </Text>
-      <RouterLink href="/">{t("notFound.home")}</RouterLink>
+      {signedOut ? (
+        <>
+          <Text as="p" className="ph-muted">
+            {t("notFound.signIn")}
+          </Text>
+          <RouterLink href={signInPath(window.location.pathname)}>{t("auth.signIn")}</RouterLink>
+        </>
+      ) : (
+        <RouterLink href="/">{t("notFound.home")}</RouterLink>
+      )}
     </div>
   );
 }

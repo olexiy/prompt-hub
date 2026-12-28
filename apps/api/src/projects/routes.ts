@@ -28,6 +28,7 @@ import {
   type ProjectSummary,
   promptCopySchema,
   promptCreateSchema,
+  type ProjectItem,
   type PromptDetail,
   syncDefinitions,
   versionContentSchema,
@@ -184,8 +185,9 @@ async function findFolder(
   db: Db,
   projectId: string,
   path: readonly string[],
-): Promise<{ id: string | null; name: string | null } | undefined> {
+): Promise<{ id: string | null; name: string | null; names: string[] } | undefined> {
   let current: { id: string | null; name: string | null } = { id: null, name: null };
+  const names: string[] = [];
   for (const slug of path) {
     const [row] = await db
       .select({ id: folder.id, name: folder.name })
@@ -193,8 +195,9 @@ async function findFolder(
       .where(and(eq(folder.projectId, projectId), parentIs(current.id), eq(folder.slug, slug)));
     if (!row) return undefined;
     current = row;
+    names.push(row.name);
   }
-  return current;
+  return { ...current, names };
 }
 
 async function slugUsedByFolder(db: Db, projectId: string, parentId: string | null, slug: string) {
@@ -311,8 +314,22 @@ async function resolve(c: Context<AppEnv>, proj: ProjectRow, path: string[]) {
   const parent = await findFolder(db, proj.id, parentPath);
   if (!parent || !slug) return null;
   const row = await promptAt(db, proj.id, parent.id, slug);
-  return row ? { kind: "prompt" as const, parentPath, parentId: parent.id, row } : null;
+  return row
+    ? {
+        kind: "prompt" as const,
+        parentPath,
+        parentId: parent.id,
+        parentNames: parent.names,
+        row,
+      }
+    : null;
 }
+
+/** Names along the path of a resolved item, for the breadcrumb (#91). */
+const crumbsOf = (proj: ProjectRow, item: NonNullable<Awaited<ReturnType<typeof resolve>>>) =>
+  item.kind === "folder"
+    ? [proj.name, ...item.dir.names]
+    : [proj.name, ...item.parentNames, item.row.title];
 
 /** Marks the project as changed; takes the db or a transaction. */
 /** The prompt a `/versions/<path>` URL names, or null (also for folders). */
@@ -457,7 +474,8 @@ export const projectRoutes = new Hono<AppEnv>()
   .get("/:handle/:project", async (c) => {
     const proj = await ownProject(c);
     if (!proj) return notFound(c);
-    return c.json(await listing(c, proj, [], { id: null, name: null }));
+    const root = await listing(c, proj, [], { id: null, name: null });
+    return c.json({ ...root, crumbs: [proj.name] } satisfies ProjectItem);
   })
   .patch("/:handle/:project", async (c) => {
     const proj = await ownProject(c);
@@ -506,11 +524,11 @@ export const projectRoutes = new Hono<AppEnv>()
     if (!proj || !path) return notFound(c);
     const item = await resolve(c, proj, path);
     if (!item) return notFound(c);
-    return c.json(
+    const found =
       item.kind === "folder"
         ? await listing(c, proj, path, item.dir)
-        : toPromptDetail(item.row, item.parentPath),
-    );
+        : toPromptDetail(item.row, item.parentPath);
+    return c.json({ ...found, crumbs: crumbsOf(proj, item) } satisfies ProjectItem);
   })
   .get("/:handle/:project/folders", async (c) => {
     // Every folder as a path, for "move to" pickers; built in memory (projects are small).
@@ -923,7 +941,8 @@ export const publicProjectRoutes = new Hono<AppEnv>()
     const proj = await publicProject(c);
     if (!proj) return notFound(c);
     const view = { owner: c.req.param("handle"), access: "public" as const };
-    return c.json(await listing(c, proj, [], { id: null, name: null }, view));
+    const root = await listing(c, proj, [], { id: null, name: null }, view);
+    return c.json({ ...root, crumbs: [proj.name] } satisfies ProjectItem);
   })
   .get("/:handle/:project/path/*", async (c) => {
     const proj = await publicProject(c);
@@ -931,11 +950,12 @@ export const publicProjectRoutes = new Hono<AppEnv>()
     if (!proj || !path) return notFound(c);
     const item = await resolve(c, proj, path);
     if (!item) return notFound(c);
-    if (item.kind === "folder") {
-      const view = { owner: c.req.param("handle"), access: "public" as const };
-      return c.json(await listing(c, proj, path, item.dir, view));
-    }
-    return c.json(toPublicPrompt(toPromptDetail(item.row, item.parentPath)));
+    const view = { owner: c.req.param("handle"), access: "public" as const };
+    const found =
+      item.kind === "folder"
+        ? await listing(c, proj, path, item.dir, view)
+        : toPublicPrompt(toPromptDetail(item.row, item.parentPath));
+    return c.json({ ...found, crumbs: crumbsOf(proj, item) } satisfies ProjectItem);
   });
 
 /** /api/tags — the signed-in user's tags in use, with how many projects and prompts carry each. */

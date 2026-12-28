@@ -57,3 +57,27 @@ export function routePath(route: Route): string {
       return "/";
   }
 }
+
+/**
+ * Where to go after signing in (`?next=`, #91): a page of this app, or "/" for anything else.
+ * The value comes from the URL, so it must not be able to lead to another site.
+ */
+export function safeNext(next: string): string {
+  // "//host" and "/\\host" are other sites to a browser.
+  if (!/^\/(?![/\\])/.test(next)) return "/";
+  let url: URL;
+  try {
+    url = new URL(next, "https://app.invalid");
+  } catch {
+    return "/";
+  }
+  const { name } = parseRoute(url.pathname);
+  if (url.origin !== "https://app.invalid" || name === "notFound" || name === "resetCallback") {
+    return "/";
+  }
+  return url.pathname + url.search;
+}
+
+/** The sign-in page, returning to `path` afterwards. */
+export const signInPath = (path: string): string =>
+  path === "/" ? "/" : `/?next=${encodeURIComponent(path)}`;

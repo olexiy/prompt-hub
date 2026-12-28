@@ -1,4 +1,4 @@
-import { parseRoute, pickLocale, type Locale, type Theme } from "@prompt-hub/core";
+import { parseRoute, pickLocale, safeNext, type Locale, type Theme } from "@prompt-hub/core";
 import { BaseStyles, Spinner } from "@primer/react";
 import { ThemeProvider } from "@primer/react/next";
 import { useEffect, useState, type ReactNode } from "react";
@@ -11,7 +11,7 @@ import { NotFound, Placeholder } from "./pages/Placeholder";
 import { ItemPage } from "./pages/ItemPage";
 import { SearchPage } from "./pages/SearchPage";
 import { Settings } from "./pages/Settings";
-import { usePathname, useQueryParam } from "./router";
+import { navigate, usePathname, useQueryParam } from "./router";
 import { Header, VisitorHeader } from "./shell/Header";
 import { StaleBanner } from "./shell/StaleBanner";
 import { Toaster } from "./shell/Toasts";
@@ -54,9 +54,9 @@ export function App() {
   const pathname = usePathname();
   const searchQuery = useQueryParam("q");
   const searchTag = useQueryParam("tag");
+  const next = useQueryParam("next");
   const route = parseRoute(pathname);
   const [session, setSession] = useState<Session>({ kind: "loading" });
-  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (route.name === "resetCallback") return;
@@ -67,7 +67,7 @@ export function App() {
     return () => {
       current = false;
     };
-  }, [version, route.name]);
+  }, [route.name]);
 
   const browserLocale = pickLocale(navigator.languages);
   const me = session.kind === "signed-in" ? session.me : null;
@@ -110,6 +110,7 @@ export function App() {
           <ItemPage
             key={pathname}
             access="public"
+            signedOut
             handle={route.handle}
             project={route.project}
             path={route.name === "item" ? route.path : []}
@@ -121,7 +122,11 @@ export function App() {
     content = (
       <SignIn
         onSignedIn={() => {
-          setVersion((v) => v + 1);
+          void resolveSession().then((s) => {
+            setSession(s);
+            // Back to the page the visitor came from (#91).
+            if (next && s.kind === "signed-in") navigate(safeNext(next), { replace: true });
+          });
         }}
       />
     );

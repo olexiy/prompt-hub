@@ -171,4 +171,7 @@ export interface PromptDetail extends PromptSummary {
 }
 
 /** What `GET /api/projects/:handle/:project/path/*` answers. */
-export type ProjectItem = FolderListing | PromptDetail;
+export type ProjectItem = (FolderListing | PromptDetail) & {
+  /** Display names along the path: the project, then every folder, then the prompt itself. */
+  crumbs: string[];
+};

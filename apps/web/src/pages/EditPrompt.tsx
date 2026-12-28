@@ -9,23 +9,28 @@ import { showToast } from "../shell/Toasts";
 /**
  * Edit mode of a prompt: title, text and variable defaults/descriptions. "Save" edits the current
  * version in place; "Save as new version" keeps it in History and makes the edit the next one.
- * A changed title is saved on its own (titles are not versioned).
+ * Title and URL slug are saved on their own (they are not versioned).
  */
 export function EditPrompt({
   detail,
-  apiItem,
-  apiVersions,
+  api,
+  urlPrefix,
   onSaved,
   onCancel,
 }: {
   detail: PromptDetail;
-  apiItem: string;
-  apiVersions: string;
-  onSaved: () => void;
+  /** API address of the project. */
+  api: string;
+  urlPrefix: string;
+  /** The slug may be a new one (#91). */
+  onSaved: (slug: string) => void;
   onCancel: () => void;
 }) {
   const { t } = useI18n();
   const [title, setTitle] = useState(detail.title);
+  const [slug, setSlug] = useState(detail.slug);
+  // What the server has: it is ahead of `detail` when a later step of a save failed.
+  const [savedSlug, setSavedSlug] = useState(detail.slug);
   const [body, setBody] = useState(detail.version.body);
   const [defs, setDefs] = useState<VariableDef[]>(detail.version.variables);
   const [busy, setBusy] = useState<"save" | "new" | null>(null);
@@ -36,7 +41,7 @@ export function EditPrompt({
   const changed =
     body !== detail.version.body ||
     JSON.stringify(shown) !== JSON.stringify(detail.version.variables);
-  const dirty = changed || title !== detail.title;
+  const dirty = changed || title !== detail.title || slug !== savedSlug;
 
   /** Cancel asks before throwing edits away (UX review #38). */
   async function cancel() {
@@ -59,7 +64,15 @@ export function EditPrompt({
     setBusy(asNewVersion ? "new" : "save");
     setError(null);
     try {
-      if (title.trim() !== detail.title) await patch(apiItem, { title });
+      const at = (kind: "path" | "versions", name: string) =>
+        [api, kind, ...detail.folder, name].join("/");
+      // First, because it is the only step likely to be refused (name taken, not a valid slug).
+      if (slug !== savedSlug) {
+        await patch(at("path", savedSlug), { slug });
+        setSavedSlug(slug);
+      }
+      if (title.trim() !== detail.title) await patch(at("path", slug), { title });
+      const apiVersions = at("versions", slug);
       const content = {
         body,
         variables: filledDefs(shown),
@@ -68,7 +81,7 @@ export function EditPrompt({
       if (asNewVersion) await post(apiVersions, content);
       else if (changed) await put(apiVersions, content);
       showToast(t(asNewVersion ? "toast.newVersion" : "toast.saved"));
-      onSaved();
+      onSaved(slug);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("error.generic"));
       setBusy(null);
@@ -97,6 +110,22 @@ export function EditPrompt({
               setTitle(e.target.value);
             }}
           />
+        </FormControl>
+        <FormControl required>
+          <FormControl.Label>{t("form.slug")}</FormControl.Label>
+          <TextInput
+            block
+            className="ph-mono"
+            value={slug}
+            maxLength={64}
+            onChange={(e) => {
+              setSlug(e.target.value);
+            }}
+          />
+          <FormControl.Caption>
+            {t("form.slugHint", { url: `${urlPrefix}/${slug || "…"}` })}
+            {slug !== detail.slug && ` ${t("edit.slugChanges")}`}
+          </FormControl.Caption>
         </FormControl>
         <FormControl>
           <FormControl.Label>{t("form.body")}</FormControl.Label>

@@ -1,9 +1,10 @@
-import { routePath, type Route, type Theme } from "@prompt-hub/core";
+import { routePath, signInPath, type Route, type Theme } from "@prompt-hub/core";
 import { DeviceDesktopIcon, MoonIcon, SearchIcon, SunIcon } from "@primer/octicons-react";
 import { ActionList, ActionMenu, Button, IconButton, TextInput } from "@primer/react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Me } from "../api";
 import { useI18n } from "../i18n";
+import { useNames } from "../names";
 import { handleLinkClick, navigate, RouterLink, useQueryParam } from "../router";
 
 const NEXT_THEME: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
@@ -11,19 +12,19 @@ const THEME_ICON = { system: DeviceDesktopIcon, light: SunIcon, dark: MoonIcon }
 
 /** `handle / project / folder / prompt` for the current route (mockup header). */
 function Breadcrumb({ route }: { route: Route }) {
+  const names = useNames();
   if (route.name !== "user" && route.name !== "project" && route.name !== "item") return null;
   const parts: { label: string; href: string }[] = [
     { label: route.handle, href: routePath({ name: "user", handle: route.handle }) },
   ];
   if (route.name !== "user") {
-    parts.push({ label: route.project, href: routePath({ ...route, name: "project" }) });
+    const href = routePath({ ...route, name: "project" });
+    parts.push({ label: names.get(href) ?? route.project, href });
   }
   if (route.name === "item") {
     route.path.forEach((_, i) => {
-      parts.push({
-        label: route.path[i] ?? "",
-        href: routePath({ ...route, path: route.path.slice(0, i + 1) }),
-      });
+      const href = routePath({ ...route, path: route.path.slice(0, i + 1) });
+      parts.push({ label: names.get(href) ?? route.path[i] ?? "", href });
     });
   }
   // On a phone the full trail does not fit; a single link one level up stays (#38).
@@ -164,10 +165,11 @@ export function Header({
 
 /**
  * Header for a signed-out visitor of a public project (#53): logo, breadcrumb and "Sign in"
- * (the sign-in page is the app root while signed out).
+ * (the app root while signed out), which leads back here (#91).
  */
 export function VisitorHeader({ route }: { route: Route }) {
   const { t } = useI18n();
+  const signIn = signInPath(routePath(route));
   return (
     <header className="ph-header">
       <div className="ph-header-inner">
@@ -181,10 +183,10 @@ export function VisitorHeader({ route }: { route: Route }) {
         <span className="ph-grow" />
         <Button
           as="a"
-          href="/"
+          href={signIn}
           size="small"
           onClick={(e: React.MouseEvent<HTMLElement>) => {
-            handleLinkClick(e, "/");
+            handleLinkClick(e, signIn);
           }}
         >
           {t("auth.signIn")}

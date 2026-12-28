@@ -51,9 +51,9 @@ test("save, copy and move are confirmed; a move can be undone (#90)", async ({ p
 
   // Move, then undo it from the confirmation.
   await page.getByRole("button", { name: "Move" }).click();
-  await page.getByRole("menuitemradio", { name: "rain/" }).click();
+  await page.getByRole("menuitemradio", { name: "Rain" }).click();
   await expect(page).toHaveURL(new RegExp(`/${handle}/clips/rain/girl$`));
-  await expect(toasts.getByText("Moved to rain")).toBeVisible();
+  await expect(toasts.getByText("Moved to Rain")).toBeVisible();
   await toasts.getByRole("button", { name: "Undo" }).click();
   await expect(page).toHaveURL(new RegExp(`/${handle}/clips/girl$`));
   await expect(page.getByTestId("prompt-preview")).toHaveText("In the rain");
