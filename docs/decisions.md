@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Typed variables: a value that does not fit is not inserted (#101)
+
+A definition may have `type: "select"` with `options` or `type: "number"` with `min`/`max`; no type means text, so stored definitions stay valid. `valueToInsert` in `packages/core` decides for the preview and for the copy: a value that does not fit keeps its placeholder, is listed under the form and never stops the copy. The default does not step in for it. Value sets are rows of `prompt_value_set` (name and values, up to 50 per prompt), independent of versions and not part of the project archive. _Why:_ replacing a wrong value silently by the default would put text in the copy that the user did not choose; a set is used across versions and may name variables that a version no longer has, which are then ignored. Alternatives: native form validation (blocks the copy, cannot be tested in core), sets inside the version (every rename would touch history).
+
 ## 2026-12-28 — Templates: built-ins in code, own ones in a table, type = tag (#100)
 
 The four built-in templates are constants in `packages/core` with translated names and English contents. Own templates are rows of `prompt_template` (up to 50 per user), copied from a prompt's live version with its tags and meta; a new prompt copies the template, and later changes on either side do not reach the other. Each built-in template sets a tag (`video`, `image`, `llm`, `coding`), so the existing tag filter is the filter by type that #104 left open. _Why:_ image and video models read English best, a copy cannot change prompts behind the user's back, and tags avoid a second classification next to `prompt.type`. Alternatives: templates as prompts in a hidden project (they would show up in search, export and counts), a type field with its own filter.

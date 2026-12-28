@@ -59,7 +59,7 @@ describe.skipIf(!ADMIN_URL)("schema v0", () => {
       select c.relname, c.relrowsecurity from pg_class c
       join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r' and c.relname not like '__drizzle%'`;
-    expect(rows.length).toBe(14);
+    expect(rows.length).toBe(15);
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
   });
 

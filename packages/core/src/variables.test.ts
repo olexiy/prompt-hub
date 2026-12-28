@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  cleanDefinition,
+  variableProblem,
+  type VariableDef,
   invalidPlaceholders,
   isVariableName,
   parseVariables,
@@ -60,7 +63,30 @@ describe("renderPrompt", () => {
     expect(result).toEqual({
       text: "Напиши письмо на тему «отпуск в Мюнхене». Größe: groß, ÄÖÜ ß.",
       unfilled: [],
+      invalid: [],
     });
+  });
+
+  it("never inserts a value that does not fit the type, nor the default in its place (#101)", () => {
+    const defs: VariableDef[] = [
+      { name: "lens", type: "select", options: ["35 mm", "85 mm"], default: "35 mm" },
+      { name: "age", type: "number", min: 18, max: 99 },
+    ];
+    const render = (values: Record<string, string>) =>
+      renderPrompt("{{lens}} {{age}}", values, defs);
+    expect(render({ lens: "85 mm", age: "18" })).toEqual({
+      text: "85 mm 18",
+      unfilled: [],
+      invalid: [],
+    });
+    expect(render({ lens: "50 mm" })).toEqual({
+      text: "{{lens}} {{age}}",
+      unfilled: ["age"],
+      invalid: ["lens"],
+    });
+    for (const age of ["17", "100", "1e1", "abc", " 20"]) {
+      expect(render({ age })).toMatchObject({ text: "35 mm {{age}}", invalid: ["age"] });
+    }
   });
 
   it("treats an empty value as not given", () => {
@@ -75,7 +101,7 @@ describe("renderPrompt", () => {
 
   it("leaves text without placeholders unchanged", () => {
     const body = "No variables here, just {braces} and {{ }}.";
-    expect(renderPrompt(body, {})).toEqual({ text: body, unfilled: [] });
+    expect(renderPrompt(body, {})).toEqual({ text: body, unfilled: [], invalid: [] });
   });
 });
 
@@ -93,7 +119,32 @@ describe("definitions", () => {
     expect(variableDefsSchema.safeParse([{ name: "тема", default: "x" }]).success).toBe(true);
     expect(variableDefsSchema.safeParse([{ name: "a" }, { name: "a" }]).success).toBe(false);
     expect(variableDefsSchema.safeParse([{ name: "a b" }]).success).toBe(false);
-    expect(variableDefsSchema.safeParse([{ name: "a", type: "number" }]).success).toBe(false);
+    expect(variableDefsSchema.safeParse([{ name: "a", color: "red" }]).success).toBe(false);
+  });
+
+  it("types: a choice needs options, a range must not be empty, the default has to fit (#101)", () => {
+    const problem = (def: Omit<VariableDef, "name">) => variableProblem({ name: "a", ...def });
+    expect(problem({ type: "select", options: ["x", "y"], default: "y" })).toBeNull();
+    expect(problem({ type: "number", min: -1, max: 1, default: "0.5" })).toBeNull();
+    expect(problem({ type: "select" })).toBe("options");
+    expect(problem({ type: "select", options: ["x", "x"] })).toBe("options");
+    expect(problem({ options: ["x"] })).toBe("options");
+    expect(problem({ type: "number", min: 2, max: 1 })).toBe("range");
+    expect(problem({ min: 1 })).toBe("range");
+    expect(problem({ type: "select", options: ["x"], default: "z" })).toBe("default");
+    expect(variableDefsSchema.safeParse([{ name: "a", type: "select" }]).success).toBe(false);
+  });
+
+  it("cleanDefinition drops empty fields and those of another type", () => {
+    const def = { name: "a", default: "", description: "d", options: [" x ", "", "x"], min: 1 };
+    expect(cleanDefinition({ ...def, type: "text" })).toEqual({ name: "a", description: "d" });
+    expect(cleanDefinition({ ...def, type: "select" })).toEqual({
+      name: "a",
+      type: "select",
+      description: "d",
+      options: ["x"],
+    });
+    expect(cleanDefinition({ ...def, type: "number" })).toMatchObject({ type: "number", min: 1 });
   });
 });
 

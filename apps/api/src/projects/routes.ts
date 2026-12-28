@@ -34,7 +34,9 @@ import {
   type ProjectItem,
   type PromptDetail,
   type PromptSection,
+  cleanDefinition,
   syncDefinitions,
+  type VariableDef,
   versionContentSchema,
   versionCreateSchema,
   type VersionDetail,
@@ -81,16 +83,8 @@ export function isUniqueViolation(err: unknown): boolean {
 export const notFound = (c: Context<AppEnv>) => c.json(errorBody("notFound"), 404);
 const nameTaken = (c: Context<AppEnv>) => c.json(errorBody("itemSlugTaken"), 409);
 
-/** Variable definitions without undefined keys: what we store and return (typed variables later). */
-export function cleanDefs(
-  defs: readonly { name: string; default?: string | undefined; description?: string | undefined }[],
-): { name: string; default?: string; description?: string }[] {
-  return defs.map(({ name, default: d, description }) => ({
-    name,
-    ...(d === undefined ? {} : { default: d }),
-    ...(description === undefined ? {} : { description }),
-  }));
-}
+/** Variable definitions as we store and return them. */
+export const cleanDefs = (defs: readonly VariableDef[]) => defs.map(cleanDefinition);
 
 // Written with explicit table names: inside a subquery drizzle's column refs are unqualified, so
 // "id" would resolve to prompt.id instead of the outer project.id.
@@ -172,8 +166,10 @@ export async function ownProject(c: Context<AppEnv>): Promise<ProjectRow | null>
  */
 function pathSegments(c: Context<AppEnv>, marker = "/path"): string[] | null {
   const projectAt = c.req.path.indexOf(`/${c.req.param("project") ?? ""}/`);
-  const start = c.req.path.indexOf(`${marker}/`, projectAt);
-  if (projectAt < 0 || start < 0) return null;
+  if (projectAt < 0) return null;
+  // Behind the project slug, which may itself be a word like "notes".
+  const start = c.req.path.indexOf(`${marker}/`, projectAt + 1);
+  if (start < 0) return null;
   const raw = c.req.path.slice(start + marker.length);
   const segments = raw.split("/").filter((s) => s !== "");
   if (segments.length > MAX_ITEM_DEPTH || !segments.every(isValidSlug)) return null;
@@ -344,8 +340,8 @@ const crumbsOf = (proj: ProjectRow, item: NonNullable<Awaited<ReturnType<typeof 
     : [proj.name, ...item.parentNames, item.row.title];
 
 /** Marks the project as changed; takes the db or a transaction. */
-/** The user's own prompt that a `/versions/<path>` or `/notes/<path>` URL names, or null. */
-export async function ownPrompt(c: Context<AppEnv>, marker: "/versions" | "/notes") {
+/** The user's own prompt that a `/versions/`, `/notes/` or `/values/` URL names, or null. */
+export async function ownPrompt(c: Context<AppEnv>, marker: "/versions" | "/notes" | "/values") {
   const proj = await ownProject(c);
   const path = pathSegments(c, marker);
   if (!proj || !path || path.length === 0) return null;

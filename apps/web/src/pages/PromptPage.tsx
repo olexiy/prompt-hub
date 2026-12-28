@@ -1,6 +1,7 @@
 import {
   renderPrompt,
   tokenizePrompt,
+  valueToInsert,
   type PromptDetail,
   type VariableDef,
 } from "@prompt-hub/core";
@@ -22,11 +23,9 @@ import {
   ActionMenu,
   Banner,
   Button,
-  FormControl,
   Heading,
   IconButton,
   Label,
-  TextInput,
   useConfirm,
 } from "@primer/react";
 import { useRef, useState } from "react";
@@ -43,6 +42,8 @@ import { History } from "./History";
 import { MetaBox } from "./MetaBox";
 import { NotesBox } from "./NotesBox";
 import { SaveTemplate } from "./SaveTemplate";
+import { ValueSets } from "./ValueSets";
+import { VariableInput } from "./VariableInput";
 
 /** Prompt text with the variables filled in and marked. */
 function Rendered({
@@ -54,11 +55,11 @@ function Rendered({
   values: Record<string, string>;
   defs: readonly VariableDef[];
 }) {
-  const defaults = new Map(defs.map((d) => [d.name, d.default]));
+  const byName = new Map(defs.map((d) => [d.name, d]));
   return tokenizePrompt(body).map((s, i) => {
     if ("text" in s) return s.text;
-    const value = values[s.variable] || defaults.get(s.variable);
-    return value ? (
+    const { value } = valueToInsert(byName.get(s.variable), values[s.variable]);
+    return value !== null ? (
       <mark key={i} className="ph-var-filled" title={s.variable}>
         {value}
       </mark>
@@ -158,7 +159,7 @@ export function PromptPage({
 
   const { title, version } = detail;
   const defs = version.variables;
-  const { text, unfilled } = renderPrompt(version.body, values, defs);
+  const { text, unfilled, invalid } = renderPrompt(version.body, values, defs);
 
   const copiedAll = copyState === "copied" && copiedPart === null;
 
@@ -434,6 +435,8 @@ export function PromptPage({
             <div className="ph-box">
               <form
                 className="ph-form ph-pad"
+                // Values that do not fit are explained below; they never stop the copy.
+                noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
                   void copy();
@@ -445,34 +448,24 @@ export function PromptPage({
                 </Heading>
                 {defs.length === 0 && <p className="ph-muted">{t("prompt.noVariables")}</p>}
                 {defs.map((d) => (
-                  <FormControl key={d.name}>
-                    <FormControl.Label>
-                      <span className="ph-mono">{d.name}</span>
-                    </FormControl.Label>
-                    <TextInput
-                      block
-                      value={values[d.name] ?? ""}
-                      placeholder={d.default ?? ""}
-                      onChange={(e) => {
-                        setValues((v) => ({ ...v, [d.name]: e.target.value }));
-                        setCopyState("idle");
-                      }}
-                    />
-                    {(d.default ?? d.description) && (
-                      <FormControl.Caption>
-                        {[
-                          d.default ? t("prompt.default", { value: d.default }) : "",
-                          d.description ?? "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </FormControl.Caption>
-                    )}
-                  </FormControl>
+                  <VariableInput
+                    key={d.name}
+                    def={d}
+                    value={values[d.name] ?? ""}
+                    onChange={(value) => {
+                      setValues((v) => ({ ...v, [d.name]: value }));
+                      setCopyState("idle");
+                    }}
+                  />
                 ))}
                 {unfilled.length > 0 && (
                   <p className="ph-warn" role="note">
                     <AlertIcon /> {t("prompt.unfilled", { names: unfilled.join(", ") })}
+                  </p>
+                )}
+                {invalid.length > 0 && (
+                  <p className="ph-warn" role="note">
+                    <AlertIcon /> {t("vars.invalid", { names: invalid.join(", ") })}
                   </p>
                 )}
                 <Button
@@ -491,6 +484,16 @@ export function PromptPage({
                   {copyState === "failed" && t("prompt.copyFailed")}
                 </p>
               </form>
+              {isOwner && defs.length > 0 && (
+                <ValueSets
+                  apiValues={`${api}/values/${itemPath}`}
+                  values={Object.fromEntries(defs.map((d) => [d.name, values[d.name] ?? ""]))}
+                  onApply={(set) => {
+                    setValues(set);
+                    setCopyState("idle");
+                  }}
+                />
+              )}
             </div>
             <MetaBox
               detail={detail}
