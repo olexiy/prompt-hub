@@ -323,6 +323,25 @@ export const promptNote = pgTable(
   ],
 );
 
+/** A user's own starting points for new prompts (feature 87, #100). */
+export const promptTemplate = pgTable(
+  "prompt_template",
+  {
+    id: id(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    body: text("body").notNull(),
+    sections: jsonb("sections").$type<{ name: string; body: string }[]>(),
+    variables: jsonb("variables").$type<VariableDef[]>().notNull().default([]),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    meta: jsonb("meta").$type<Record<string, string>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("prompt_template_owner_name").on(t.ownerId, t.name)],
+);
+
 /** Limits per plan (feature 76); null means unlimited. Enforced from v3. */
 export const planLimit = pgTable(
   "plan_limit",

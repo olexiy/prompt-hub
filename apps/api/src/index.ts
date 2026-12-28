@@ -11,6 +11,7 @@ import { promptRoutes } from "./projects/prompts";
 import { projectRoutes, publicProjectRoutes, tagRoutes } from "./projects/routes";
 import { archiveRoutes } from "./projects/archive";
 import { searchRoutes } from "./projects/search";
+import { templateRoutes } from "./projects/templates";
 import { buildCheck } from "./security/build";
 import { handleError, handleNotFound } from "./security/errors";
 import { securityHeaders } from "./security/headers";
@@ -42,6 +43,7 @@ app.route("/public/projects", publicProjectRoutes);
 app.route("/tags", tagRoutes);
 app.route("/search", searchRoutes);
 app.route("/prompts", promptRoutes);
+app.route("/templates", templateRoutes);
 
 app.get("/me", requireUser, (c) => {
   const { id, handle, displayName, locale, theme } = c.get("user");

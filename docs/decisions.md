@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Templates: built-ins in code, own ones in a table, type = tag (#100)
+
+The four built-in templates are constants in `packages/core` with translated names and English contents. Own templates are rows of `prompt_template` (up to 50 per user), copied from a prompt's live version with its tags and meta; a new prompt copies the template, and later changes on either side do not reach the other. Each built-in template sets a tag (`video`, `image`, `llm`, `coding`), so the existing tag filter is the filter by type that #104 left open. _Why:_ image and video models read English best, a copy cannot change prompts behind the user's back, and tags avoid a second classification next to `prompt.type`. Alternatives: templates as prompts in a hidden project (they would show up in search, export and counts), a type field with its own filter.
+
 ## 2026-12-28 — Sections: named parts, the full text stays the body (#99)
 
 `prompt_version.sections` is an ordered list of `{ name, body }` or null. With sections the server sets `body` to their texts joined by an empty line (empty parts leave no gap) and ignores the body it was sent. Variables belong to the whole prompt: one definition per name, collected from all parts. In a `.md` file the front matter lists the names (`sections: ["Positive", "Negative"]`) and each part follows a `<!-- section: Positive -->` line; when the markers do not match the list, the file is read as one text, so nothing is lost. History names added, removed and renamed parts next to the text diff. _Why:_ copy all, search, diff, public pages and the API keep reading one field, and old prompts need no migration. Alternatives: a JSON object by name (loses the order), only sections without a body (every reader has to join), separate variables per part (the same `{{name}}` would mean two things in one prompt).
