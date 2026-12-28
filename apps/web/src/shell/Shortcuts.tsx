@@ -17,6 +17,7 @@ const SHORTCUTS: readonly { keys: string[]; does: MessageKey }[] = [
   { keys: ["e"], does: "keys.edit" },
   { keys: ["h"], does: "keys.history" },
   { keys: ["n"], does: "keys.new" },
+  { keys: ["b"], does: "keys.tree" },
   { keys: ["g", "p"], does: "keys.projects" },
   { keys: ["?"], does: "keys.help" },
 ];

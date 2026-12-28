@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Navigation tree: closed at first, one project at a time (#46)
+
+The tree is Primer's `TreeView` with real links. From 1280 px it stands beside the page and this browser remembers whether it is open; below that it is a drawer that closes when something is opened. A project's names come from `GET …/tree` when it is unfolded, and the tree reloads after every change made through the API client. _Why:_ closed at first keeps pages as they are for people who do not need it; one request per unfolded project stays small however many projects there are. Alternatives: the whole account in one answer (grows with everything), loading folder by folder (a wait at every level).
+
 ## 2026-12-28 — Version labels: name and colour on the version itself (#102)
 
 `prompt_version.labels` holds up to 10 `{ name, color }`; the menu offers the labels already used in the prompt plus "best" and "final". Saving in place keeps them, a new or restored version starts without. They travel only in the history answer, never in the prompt answer that visitors get. _Why:_ labels are read together with the versions of one prompt, so a table of label definitions and a join table would add two joins and an editor page for no gain. Alternative: a label registry per user (renaming in one place, but more to manage); can follow if labels are wanted across prompts.

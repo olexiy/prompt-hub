@@ -52,6 +52,7 @@ export async function del(path: string): Promise<void> {
     headers: { "content-type": "application/json", ...buildHeaders() },
   });
   if (!res.ok) await handle(res);
+  announce(path);
 }
 
 /** An old tab sends no writes: what it would send may not match the new API (#73). */
@@ -67,7 +68,7 @@ function refuseIfStale() {
 
 async function send<T>(method: string, path: string, body: unknown): Promise<T> {
   refuseIfStale();
-  return handle<T>(
+  const result = await handle<T>(
     await fetch(path, {
       method,
       credentials: "same-origin",
@@ -75,6 +76,25 @@ async function send<T>(method: string, path: string, body: unknown): Promise<T> 
       body: JSON.stringify(body),
     }),
   );
+  announce(path);
+  return result;
+}
+
+const CHANGED_EVENT = "ph:changed";
+
+/** Tells the navigation tree that projects, folders or prompts may have changed (#46). */
+function announce(path: string) {
+  if (/^\/api\/projects(?!.*\/(mark|notes|values)\/)/.test(path)) {
+    window.dispatchEvent(new Event(CHANGED_EVENT));
+  }
+}
+
+/** Calls back after every successful change; returns the function that stops it. */
+export function onProjectsChanged(callback: () => void): () => void {
+  window.addEventListener(CHANGED_EVENT, callback);
+  return () => {
+    window.removeEventListener(CHANGED_EVENT, callback);
+  };
 }
 
 export interface Me {

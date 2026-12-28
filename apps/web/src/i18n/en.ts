@@ -270,6 +270,8 @@ export const en = {
   "labels.color.sponsors": "Pink",
   "labels.add": "Add label",
   "labels.filter": "Filter by label",
+  "tree.title": "Projects and prompts",
+  "keys.tree": "Show or hide the project tree",
   "zip.import": "Import project",
   "zip.pick": "Choose a project .zip",
   "zip.export": "Download as zip",

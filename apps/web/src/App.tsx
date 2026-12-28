@@ -14,6 +14,7 @@ import { SearchPage } from "./pages/SearchPage";
 import { Settings } from "./pages/Settings";
 import { navigate, usePathname, useQueryParam } from "./router";
 import { Header, VisitorHeader } from "./shell/Header";
+import { NavTree, useNavTree } from "./shell/NavTree";
 import { Shortcuts } from "./shell/Shortcuts";
 import { StaleBanner } from "./shell/StaleBanner";
 import { Toaster } from "./shell/Toasts";
@@ -60,6 +61,7 @@ export function App() {
   const next = useQueryParam("next");
   const route = parseRoute(pathname);
   const [session, setSession] = useState<Session>({ kind: "loading" });
+  const tree = useNavTree();
 
   useEffect(() => {
     if (route.name === "resetCallback") return;
@@ -160,6 +162,10 @@ export function App() {
         <Header
           me={me}
           route={route}
+          treeOpen={tree.open}
+          onTree={() => {
+            tree.setOpen(!tree.open);
+          }}
           onTheme={(next) => {
             setPreview(null);
             void savePrefs({ theme: next }).catch(() => undefined);
@@ -171,9 +177,21 @@ export function App() {
             });
           }}
         />
-        <main className="ph-page" id="content" tabIndex={-1}>
-          {page}
-        </main>
+        <div className={tree.open && tree.wide ? "ph-with-tree" : ""}>
+          {tree.open && (
+            <NavTree
+              handle={me.handle}
+              route={route}
+              wide={tree.wide}
+              onClose={() => {
+                tree.setOpen(false);
+              }}
+            />
+          )}
+          <main className="ph-page" id="content" tabIndex={-1}>
+            {page}
+          </main>
+        </div>
       </>
     );
   }

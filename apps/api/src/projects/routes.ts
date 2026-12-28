@@ -26,6 +26,7 @@ import {
   projectCreateSchema,
   projectPatchSchema,
   type ProjectSummary,
+  type ProjectTree,
   promptCopySchema,
   promptCreateSchema,
   promptMarkSchema,
@@ -341,6 +342,23 @@ const crumbsOf = (proj: ProjectRow, item: NonNullable<Awaited<ReturnType<typeof 
     : [proj.name, ...item.parentNames, item.row.title];
 
 /** Marks the project as changed; takes the db or a transaction. */
+/** Every folder of a project with its path, sorted; built in memory (projects are small). */
+async function foldersOf(db: Db, projectId: string) {
+  const rows = await db
+    .select({ id: folder.id, parentId: folder.parentId, slug: folder.slug, name: folder.name })
+    .from(folder)
+    .where(eq(folder.projectId, projectId));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const pathOf = (id: string | null): string[] => {
+    const row = id === null ? undefined : byId.get(id);
+    return row ? [...pathOf(row.parentId), row.slug] : [];
+  };
+  const folders = rows
+    .map((r) => ({ path: pathOf(r.id), name: r.name }))
+    .sort((a, b) => a.path.join("/").localeCompare(b.path.join("/")));
+  return { folders, pathOf };
+}
+
 /** The user's own prompt that a `/versions/`, `/notes/` or `/values/` URL names, or null. */
 export async function ownPrompt(c: Context<AppEnv>, marker: "/versions" | "/notes" | "/values") {
   const proj = await ownProject(c);
@@ -544,20 +562,22 @@ export const projectRoutes = new Hono<AppEnv>()
     // Every folder as a path, for "move to" pickers; built in memory (projects are small).
     const proj = await ownProject(c);
     if (!proj) return notFound(c);
-    const rows = await c
-      .get("db")
-      .select({ id: folder.id, parentId: folder.parentId, slug: folder.slug, name: folder.name })
-      .from(folder)
-      .where(eq(folder.projectId, proj.id));
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const pathOf = (r: (typeof rows)[number]): string[] => {
-      const parent = r.parentId ? byId.get(r.parentId) : undefined;
-      return parent ? [...pathOf(parent), r.slug] : [r.slug];
-    };
-    const folders = rows
-      .map((r) => ({ path: pathOf(r), name: r.name }))
-      .sort((a, b) => a.path.join("/").localeCompare(b.path.join("/")));
+    const { folders } = await foldersOf(c.get("db"), proj.id);
     return c.json({ folders });
+  })
+  .get("/:handle/:project/tree", async (c) => {
+    const proj = await ownProject(c);
+    if (!proj) return notFound(c);
+    const db = c.get("db");
+    const [{ folders, pathOf }, rows] = await Promise.all([
+      foldersOf(db, proj.id),
+      db
+        .select({ folderId: prompt.folderId, slug: prompt.slug, title: prompt.title })
+        .from(prompt)
+        .where(eq(prompt.projectId, proj.id)),
+    ]);
+    const prompts = rows.map((r) => ({ path: [...pathOf(r.folderId), r.slug], title: r.title }));
+    return c.json({ folders, prompts } satisfies ProjectTree);
   })
   .put("/:handle/:project/mark/*", async (c) => {
     // Star, unstar or "just copied" (#104); not an edit, so the prompt's own dates stay.

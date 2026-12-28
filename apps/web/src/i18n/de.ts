@@ -269,6 +269,8 @@ export const de: Messages = {
   "labels.color.sponsors": "Rosa",
   "labels.add": "Label hinzufügen",
   "labels.filter": "Nach Label filtern",
+  "tree.title": "Projekte und Prompts",
+  "keys.tree": "Projektbaum ein- oder ausblenden",
   "zip.import": "Projekt importieren",
   "zip.pick": "Projekt-.zip wählen",
   "zip.export": "Als zip herunterladen",

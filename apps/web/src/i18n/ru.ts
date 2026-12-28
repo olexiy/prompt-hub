@@ -270,6 +270,8 @@ export const ru: Messages = {
   "labels.color.sponsors": "Розовый",
   "labels.add": "Добавить метку",
   "labels.filter": "Фильтр по метке",
+  "tree.title": "Проекты и промпты",
+  "keys.tree": "Показать или скрыть дерево проектов",
   "zip.import": "Импорт проекта",
   "zip.pick": "Выберите .zip проекта",
   "zip.export": "Скачать zip",
