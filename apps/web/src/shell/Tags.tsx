@@ -4,17 +4,20 @@ import { Banner, Button, IconButton, TextInput } from "@primer/react";
 import { useState } from "react";
 import { ApiError, patch } from "../api";
 import { useI18n } from "../i18n";
+import { RouterLink } from "../router";
 
 /**
- * Topic chips (#54, mockup `.topics`). With `onSelect` each chip is a button that filters by the
- * tag; `active` marks the tag currently filtered on.
+ * Topic chips (#54, mockup `.topics`). With `href` each chip links to a view filtered by the tag
+ * (#89); with `onSelect` it is a button that filters in place, and `active` marks the current tag.
  */
 export function TagChips({
   tags,
   active,
   onSelect,
+  href,
 }: {
   tags: readonly string[];
+  href?: ((tag: string) => string) | undefined;
   active?: string | null;
   onSelect?: (tag: string) => void;
 }) {
@@ -24,7 +27,11 @@ export function TagChips({
     <ul className="ph-topics" aria-label={t("tags.label")}>
       {tags.map((tag) => (
         <li key={tag}>
-          {onSelect ? (
+          {href ? (
+            <RouterLink className="ph-topic" href={href(tag)}>
+              {tag}
+            </RouterLink>
+          ) : onSelect ? (
             <button
               type="button"
               className="ph-topic"
@@ -43,6 +50,9 @@ export function TagChips({
     </ul>
   );
 }
+
+/** The search page filtered by a tag. */
+export const tagSearch = (tag: string) => `/search?tag=${encodeURIComponent(tag)}`;
 
 /** The active tag filter as a removable chip, e.g. above a filtered list. */
 export function TagFilter({ tag, onClear }: { tag: string; onClear: () => void }) {
@@ -79,10 +89,12 @@ export function parseTags(text: string): { tags: string[] } | { invalid: string 
  */
 export function TagEditor({
   tags,
+  href,
   api,
   onSaved,
 }: {
   tags: readonly string[];
+  href: (tag: string) => string;
   api: string | null;
   onSaved: () => void;
 }) {
@@ -118,7 +130,7 @@ export function TagEditor({
   if (!editing || !api) {
     return (
       <div className="ph-row ph-wrap ph-tags-line">
-        <TagChips tags={tags} />
+        <TagChips tags={tags} href={href} />
         {api && (
           <Button
             size="small"

@@ -4,8 +4,8 @@ import { Button, Heading, Spinner } from "@primer/react";
 import { useState } from "react";
 import { get } from "../api";
 import { useI18n } from "../i18n";
-import { RouterLink } from "../router";
-import { TagChips } from "../shell/Tags";
+import { navigate, RouterLink } from "../router";
+import { TagChips, TagFilter, tagSearch } from "../shell/Tags";
 import { useApi } from "../useApi";
 
 /** Text with the words that start with a query word marked; React escapes everything. */
@@ -21,21 +21,23 @@ function Highlighted({ text, query }: { text: string; query: string }) {
 
 /**
  * `/search?q=` (#55): own projects and prompts matching every word of the query as a word
- * prefix, prompts ranked by title, topics and live text, 20 at a time.
+ * prefix, prompts ranked by title, topics and live text, 20 at a time. `&tag=` (#89) keeps the
+ * hits with that tag, with or without words.
  */
-export function SearchPage({ handle, query }: { handle: string; query: string }) {
+export function SearchPage({ handle, query, tag }: { handle: string; query: string; tag: string }) {
   const { t } = useI18n();
-  const url = `/api/search?q=${encodeURIComponent(query)}`;
-  const [loaded] = useApi<SearchResults>(query.trim() ? url : null);
+  const url = `/api/search?q=${encodeURIComponent(query)}&tag=${encodeURIComponent(tag)}`;
+  const asked = query.trim() !== "" || tag !== "";
+  const [loaded] = useApi<SearchResults>(asked ? url : null);
   // Further pages for this query, appended below the first one.
-  const [more, setMore] = useState<{ query: string; pages: SearchResults[] }>({
-    query,
+  const [more, setMore] = useState<{ url: string; pages: SearchResults[] }>({
+    url,
     pages: [],
   });
   const [busy, setBusy] = useState(false);
-  const extra = more.query === query ? more.pages : [];
+  const extra = more.url === url ? more.pages : [];
 
-  if (!query.trim()) {
+  if (!asked) {
     return (
       <div className="ph-blank">
         <SearchIcon size={24} />
@@ -61,7 +63,7 @@ export function SearchPage({ handle, query }: { handle: string; query: string })
     setBusy(true);
     try {
       const next = await get<SearchResults>(`${url}&page=${String(last.page + 1)}`);
-      setMore({ query, pages: [...extra, next] });
+      setMore({ url, pages: [...extra, next] });
     } finally {
       setBusy(false);
     }
@@ -71,9 +73,23 @@ export function SearchPage({ handle, query }: { handle: string; query: string })
   return (
     <div className="ph-stack ph-search-page">
       <Heading as="h1" className="ph-h2">
-        {t("search.results", { query })}
+        {query.trim() ? t("search.results", { query }) : t("search.tagged", { tag })}
       </Heading>
-      {nothing && <p className="ph-muted">{t("search.none", { query })}</p>}
+      {tag && (
+        <div>
+          <TagFilter
+            tag={tag}
+            onClear={() => {
+              navigate(query.trim() ? `/search?q=${encodeURIComponent(query)}` : "/search");
+            }}
+          />
+        </div>
+      )}
+      {nothing && (
+        <p className="ph-muted">
+          {query.trim() ? t("search.none", { query }) : t("search.noneTagged", { tag })}
+        </p>
+      )}
       {first.projects.length > 0 && (
         <section className="ph-box" aria-label={t("search.projects")}>
           <div className="ph-box-head">
@@ -92,7 +108,7 @@ export function SearchPage({ handle, query }: { handle: string; query: string })
                   <Highlighted text={p.description} query={query} />
                 </p>
               )}
-              <TagChips tags={p.tags} />
+              <TagChips tags={p.tags} href={tagSearch} />
             </div>
           ))}
         </section>
@@ -120,7 +136,7 @@ export function SearchPage({ handle, query }: { handle: string; query: string })
                     <Highlighted text={hit.snippet} query={query} />
                   </p>
                 )}
-                <TagChips tags={hit.tags} />
+                <TagChips tags={hit.tags} href={tagSearch} />
               </div>
             );
           })}

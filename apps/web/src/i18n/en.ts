@@ -123,8 +123,10 @@ export const en = {
   "import.frontMatter": "The front matter of “{name}” cannot be read.",
   "import.frontMatterLine": "The front matter of “{name}” cannot be read (line {line}).",
   "search.hint":
-    "Type a word or the start of one. Every word must match a title, a tag or the live text.",
+    "Type a word or the start of one. Every word must match a title, a tag, a meta field or the live text.",
   "search.results": "Results for “{query}”",
+  "search.tagged": "Tagged “{tag}”",
+  "search.noneTagged": "Nothing has the tag “{tag}”.",
   "search.none": "Nothing found for “{query}”. Try fewer words or the start of a word.",
   "search.projects": "Projects",
   "search.prompts": "Prompts",
@@ -140,6 +142,8 @@ export const en = {
     "Separated by commas. Lowercase letters (any language), digits and hyphens; spaces become hyphens.",
   "tags.invalid": "Tag “{tag}” is not allowed. Use letters, digits and hyphens.",
   "tags.tooMany": "At most {max} tags.",
+  "project.noMatch": "No matches here.",
+  "project.searchEverywhere": "Search everywhere →",
   "project.filter": "Filter by title or tag",
   "settings.makePublic": "Make public",
   "settings.makePublicHint":

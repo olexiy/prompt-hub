@@ -2,11 +2,14 @@
  * /api/search — full-text search over the signed-in user's own, non-archived projects (#55).
  *
  * Uses the generated `tsvector` columns (simple configuration, GIN indexes from #20): prompt
- * titles, the live version's text, project name/description, plus exact tag names. Every query
- * word must match as a word prefix. Only live versions are searched, never history.
+ * titles, the live version's text, project name/description, plus exact tag names. Meta values
+ * (#89) are matched without an index: one owner has hundreds of prompts, not millions. Every query
+ * word must match as a word prefix. Only live versions are searched, never history. `?tag=` keeps
+ * the hits with exactly that tag and also works without words.
  */
 import {
   SEARCH_PAGE_SIZE,
+  isTagName,
   searchTagNames,
   toTsQuery,
   type PromptHit,
@@ -39,15 +42,23 @@ export const searchRoutes = new Hono<AppEnv>().use("*", requireUser).get("/", as
     MAX_PAGE,
   );
   const tsquery = toTsQuery(q);
-  const empty: SearchResults = { query: q, page, projects: [], prompts: [], hasMore: false };
-  if (!tsquery) return c.json(empty);
+  const tag = c.req.query("tag") ?? "";
+  const empty: SearchResults = { query: q, tag, page, projects: [], prompts: [], hasMore: false };
+  // An unknown or malformed tag finds nothing, like an unknown word.
+  if (tag !== "" && !isTagName(tag)) return c.json(empty);
+  if (!tsquery && tag === "") return c.json(empty);
 
   const db = c.get("db");
   const userId = c.get("user").id;
   const tagNames = searchTagNames(q);
-  // `in ${tagNames}` expands to a parameter list; tagNames is never empty when tsquery is not.
+  // `in ${names}` expands to a parameter list; the names are never empty where this is used.
+  const tagged = (link: "project" | "prompt", id: SQL, names: readonly string[]) =>
+    sql`exists (select 1 from ${sql.raw(`"${link}_tag"`)} lt join "tag" t on t."id" = lt."tag_id" where lt.${sql.raw(`"${link}_id"`)} = ${id} and t."name" in ${names})`;
   const hasTag = (link: "project" | "prompt", id: SQL) =>
-    sql`exists (select 1 from ${sql.raw(`"${link}_tag"`)} lt join "tag" t on t."id" = lt."tag_id" where lt.${sql.raw(`"${link}_id"`)} = ${id} and t."name" in ${tagNames})`;
+    tsquery ? tagged(link, id, tagNames) : sql`false`;
+  /** The `?tag=` filter, and the words only when there are any. */
+  const wanted = (link: "project" | "prompt", id: SQL, words: SQL) =>
+    sql`${tag ? tagged(link, id, [tag]) : sql`true`} and ${tsquery ? words : sql`true`}`;
 
   const projects =
     page === 1
@@ -58,7 +69,11 @@ export const searchRoutes = new Hono<AppEnv>().use("*", requireUser).get("/", as
             and(
               eq(project.ownerId, userId),
               isNull(project.archivedAt),
-              sql`(${project.search} @@ to_tsquery('simple', ${tsquery}) or ${hasTag("project", sql`"project"."id"`)})`,
+              wanted(
+                "project",
+                sql`"project"."id"`,
+                sql`(${project.search} @@ to_tsquery('simple', ${tsquery}) or ${hasTag("project", sql`"project"."id"`)})`,
+              ),
             ),
           )
           .orderBy(desc(sql`ts_rank(${project.search}, to_tsquery('simple', ${tsquery}))`))
@@ -80,15 +95,27 @@ export const searchRoutes = new Hono<AppEnv>().use("*", requireUser).get("/", as
       p."slug", p."title",
       (select coalesce(jsonb_agg(t."name" order by t."name"), '[]'::jsonb)
          from "prompt_tag" pt join "tag" t on t."id" = pt."tag_id" where pt."prompt_id" = p."id") as tags,
-      ts_headline('simple', left(v."body", 20000), query.q,
+      ts_headline('simple',
+        -- Found only in a meta value: show that instead of an unrelated piece of the text.
+        case when m.hit and not (p."search" @@ query.q or v."search" @@ query.q)
+          then left(m.text, 20000) else left(v."body", 20000) end,
+        query.q,
         'StartSel="", StopSel="", MaxWords=30, MinWords=12, MaxFragments=1') as snippet
     from "prompt" p
       join "project" pr on pr."id" = p."project_id"
       join "prompt_version" v on v."id" = p."current_version_id"
       left join fp on fp.id = p."folder_id"
       cross join query
+      cross join lateral (
+        select jsonb_to_tsvector('simple', p."meta", '["string"]') @@ query.q as hit,
+          (select string_agg(value, ' … ' order by key) from jsonb_each_text(p."meta")) as text
+      ) m
     where pr."owner_id" = ${userId} and pr."archived_at" is null
-      and (p."search" @@ query.q or v."search" @@ query.q or ${hasTag("prompt", sql`p."id"`)})
+      and ${wanted(
+        "prompt",
+        sql`p."id"`,
+        sql`(p."search" @@ query.q or v."search" @@ query.q or m.hit or ${hasTag("prompt", sql`p."id"`)})`,
+      )}
     order by
       ts_rank(p."search", query.q) * 4 + ts_rank(v."search", query.q)
         + case when ${hasTag("prompt", sql`p."id"`)} then 2 else 0 end desc,
@@ -107,6 +134,7 @@ export const searchRoutes = new Hono<AppEnv>().use("*", requireUser).get("/", as
   }));
   const results: SearchResults = {
     query: q,
+    tag,
     page,
     projects: projects.map(toSummary),
     prompts,

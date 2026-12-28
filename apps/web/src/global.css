@@ -237,6 +237,10 @@ body {
 button.ph-topic {
   cursor: pointer;
 }
+a.ph-topic {
+  text-decoration: none;
+}
+a.ph-topic:hover,
 button.ph-topic:hover,
 .ph-topic[aria-pressed="true"],
 .ph-topic-active {
