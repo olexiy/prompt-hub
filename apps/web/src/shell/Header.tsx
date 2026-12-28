@@ -1,10 +1,11 @@
 import { routePath, signInPath, type Route, type Theme } from "@prompt-hub/core";
 import { DeviceDesktopIcon, MoonIcon, SearchIcon, SunIcon } from "@primer/octicons-react";
 import { ActionList, ActionMenu, Button, IconButton, TextInput } from "@primer/react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useState } from "react";
 import type { Me } from "../api";
 import { useI18n } from "../i18n";
 import { useNames } from "../names";
+import { openShortcutHelp } from "./Shortcuts";
 import { handleLinkClick, navigate, RouterLink, useQueryParam } from "../router";
 
 const NEXT_THEME: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
@@ -91,25 +92,6 @@ export function Header({
     setSynced(wanted);
     setQuery(wanted);
   }
-  const input = useRef<HTMLInputElement>(null);
-
-  // "/" focuses the search box unless the user is typing somewhere (mockup, GitHub).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const typing =
-        target?.isContentEditable === true ||
-        ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
-      if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault();
-        input.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
   return (
     <header className="ph-header">
       <SkipLink />
@@ -130,7 +112,7 @@ export function Header({
           }}
         >
           <TextInput
-            ref={input}
+            aria-keyshortcuts="/"
             block
             type="search"
             leadingVisual={SearchIcon}
@@ -171,6 +153,7 @@ export function Header({
               >
                 {t("menu.settings")}
               </ActionList.LinkItem>
+              <ActionList.Item onSelect={openShortcutHelp}>{t("keys.title")}</ActionList.Item>
               <ActionList.Divider />
               <ActionList.Item onSelect={onSignOut}>{t("menu.signOut")}</ActionList.Item>
             </ActionList>

@@ -14,6 +14,7 @@ import { SearchPage } from "./pages/SearchPage";
 import { Settings } from "./pages/Settings";
 import { navigate, usePathname, useQueryParam } from "./router";
 import { Header, VisitorHeader } from "./shell/Header";
+import { Shortcuts } from "./shell/Shortcuts";
 import { StaleBanner } from "./shell/StaleBanner";
 import { Toaster } from "./shell/Toasts";
 
@@ -44,6 +45,7 @@ function Frame({ locale, theme, children }: { locale: Locale; theme: Theme; chil
           <StaleBanner />
           {children}
           <Toaster />
+          <Shortcuts />
         </I18nProvider>
       </BaseStyles>
     </ThemeProvider>

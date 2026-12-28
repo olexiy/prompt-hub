@@ -676,3 +676,20 @@ button.ph-topic:hover,
 .ph-count-del {
   color: var(--fgColor-danger);
 }
+
+/* Keyboard shortcut help (#105) */
+.ph-keys {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.ph-keys > div {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+}
+.ph-keys dd {
+  margin: 0;
+}
+.ph-keys .ph-kbd {
+  display: inline-block;
+}

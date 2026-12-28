@@ -195,14 +195,18 @@ describe("tokens that must not work", () => {
       await seed(s);
       const { token } = await newToken(s, { scopes: ["read"] });
       const codes: number[] = [];
-      for (let batch = 0; batch < 7; batch++) {
+      // The limiter counts in fixed minutes. When one ends in the middle of the test, the first
+      // requests do not count against the next, so it can take almost twice the limit.
+      for (let batch = 0; batch < 13 && !codes.includes(429); batch++) {
         const answers = await Promise.all(
           Array.from({ length: 10 }, () => call(token, "GET", "/api/me")),
         );
         codes.push(...answers.map((r) => r.status));
       }
       expect(codes).toContain(429);
-      expect(codes.filter((x) => x === 403).length).toBeLessThanOrEqual(60);
+      const allowed = codes.filter((x) => x === 403).length;
+      expect(allowed).toBeGreaterThanOrEqual(60);
+      expect(allowed).toBeLessThan(120);
     });
   });
 });
