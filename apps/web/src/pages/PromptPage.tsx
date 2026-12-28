@@ -254,7 +254,12 @@ export function PromptPage({
                     />
                     {(d.default ?? d.description) && (
                       <FormControl.Caption>
-                        {d.description ?? t("prompt.default", { value: d.default ?? "" })}
+                        {[
+                          d.default ? t("prompt.default", { value: d.default }) : "",
+                          d.description ?? "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </FormControl.Caption>
                     )}
                   </FormControl>

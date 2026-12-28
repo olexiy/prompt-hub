@@ -202,6 +202,8 @@ export const de: Messages = {
   "form.save": "Speichern",
   "form.title": "Titel",
   "form.body": "Prompt-Text",
+  "form.invalidPlaceholders":
+    "Bleibt normaler Text: {list}. Ein Variablenname beginnt mit Buchstabe, Ziffer oder _ und enthält nur Buchstaben, Ziffern, _ und - (höchstens 64, keine Leerzeichen).",
   "form.bodyHint":
     "Schreibe {{name}} dort, wo ein Wert hinkommt; du füllst ihn vor dem Kopieren aus.",
   "project.prompts": "Prompts",

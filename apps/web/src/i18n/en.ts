@@ -199,6 +199,8 @@ export const en = {
   "form.save": "Save",
   "form.title": "Title",
   "form.body": "Prompt text",
+  "form.invalidPlaceholders":
+    "These stay plain text: {list}. A variable name starts with a letter, digit or _ and has only letters, digits, _ and - (64 at most, no spaces).",
   "form.bodyHint": "Write {{name}} where a value goes in; you fill it in before copying.",
   "project.prompts": "Prompts",
   "project.newPrompt": "New prompt",

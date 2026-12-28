@@ -34,6 +34,18 @@ export function parseVariables(body: string): string[] {
   return [...names];
 }
 
+/**
+ * `{{…}}` in one line that is not a placeholder because the name breaks the rules, as written and
+ * each once (#88). It stays plain text on purpose; the editor points it out.
+ */
+export function invalidPlaceholders(body: string): string[] {
+  const found = new Set<string>();
+  for (const match of body.matchAll(/\{\{([^{}\n]{0,200})\}\}/g)) {
+    if (!isVariableName((match[1] ?? "").trim())) found.add(match[0]);
+  }
+  return [...found];
+}
+
 export const variableDefSchema = z.strictObject({
   name: z.string().refine(isVariableName, "Invalid variable name"),
   default: z.string().max(MAX_DEFAULT).optional(),

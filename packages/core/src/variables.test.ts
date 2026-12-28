@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  invalidPlaceholders,
   isVariableName,
   parseVariables,
   renderPrompt,
@@ -114,5 +115,20 @@ describe("tokenizePrompt", () => {
   it("handles empty and placeholder-only bodies", () => {
     expect(tokenizePrompt("")).toEqual([]);
     expect(tokenizePrompt("{{a}}")).toEqual([{ variable: "a", placeholder: "{{a}}" }]);
+  });
+});
+
+describe("invalidPlaceholders", () => {
+  it("finds names that break the rules, each once", () => {
+    expect(invalidPlaceholders("{{bad name}} {{ok}} {{ тема }} {{bad name}} {{}} {{-x}}")).toEqual([
+      "{{bad name}}",
+      "{{}}",
+      "{{-x}}",
+    ]);
+    expect(invalidPlaceholders(`{{${"a".repeat(65)}}}`)).toHaveLength(1);
+  });
+
+  it("leaves single braces, open braces and line breaks alone", () => {
+    expect(invalidPlaceholders("{a|b} {{ open\n}} { {x y} }")).toEqual([]);
   });
 });
