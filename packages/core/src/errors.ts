@@ -30,6 +30,7 @@ export const API_ERRORS = {
   checkValueSet: "Check the value set: it needs a name of at most 100 characters",
   valueSetNameTaken: "This prompt already has a value set with this name.",
   tooManyValueSets: "This prompt has 50 value sets already. Delete one first.",
+  checkLabels: "Check the labels: at most 10, each with its own name of up to 30 characters",
   tooManyTokens: "You have 20 tokens already. Revoke one first.",
   badPrefs: "Unknown language or theme",
   checkProject: "Check the project name and URL slug",

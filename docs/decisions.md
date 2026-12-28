@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Version labels: name and colour on the version itself (#102)
+
+`prompt_version.labels` holds up to 10 `{ name, color }`; the menu offers the labels already used in the prompt plus "best" and "final". Saving in place keeps them, a new or restored version starts without. They travel only in the history answer, never in the prompt answer that visitors get. _Why:_ labels are read together with the versions of one prompt, so a table of label definitions and a join table would add two joins and an editor page for no gain. Alternative: a label registry per user (renaming in one place, but more to manage); can follow if labels are wanted across prompts.
+
 ## 2026-12-28 — Typed variables: a value that does not fit is not inserted (#101)
 
 A definition may have `type: "select"` with `options` or `type: "number"` with `min`/`max`; no type means text, so stored definitions stay valid. `valueToInsert` in `packages/core` decides for the preview and for the copy: a value that does not fit keeps its placeholder, is listed under the form and never stops the copy. The default does not step in for it. Value sets are rows of `prompt_value_set` (name and values, up to 50 per prompt), independent of versions and not part of the project archive. _Why:_ replacing a wrong value silently by the default would put text in the copy that the user did not choose; a set is used across versions and may name variables that a version no longer has, which are then ignored. Alternatives: native form validation (blocks the copy, cannot be tested in core), sets inside the version (every rename would touch history).

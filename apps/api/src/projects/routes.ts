@@ -39,6 +39,7 @@ import {
   type VariableDef,
   versionContentSchema,
   versionCreateSchema,
+  versionLabelsSchema,
   type VersionDetail,
   type VersionSummary,
   type Visibility,
@@ -832,6 +833,7 @@ export const projectRoutes = new Hono<AppEnv>()
         number: promptVersion.number,
         message: promptVersion.message,
         createdAt: promptVersion.createdAt,
+        labels: promptVersion.labels,
       })
       .from(promptVersion)
       .where(eq(promptVersion.promptId, found.item.row.id))
@@ -841,6 +843,7 @@ export const projectRoutes = new Hono<AppEnv>()
       message: r.message,
       createdAt: r.createdAt.toISOString(),
       current: r.id === found.item.row.versionId,
+      labels: r.labels,
     }));
     return c.json({ versions });
   })
@@ -939,6 +942,20 @@ export const projectRoutes = new Hono<AppEnv>()
     const row = await promptAt(db, found.proj.id, found.item.parentId, found.item.row.slug);
     if (!row) throw new Error("prompt missing after save");
     return c.json(toPromptDetail(row, found.item.parentPath));
+  })
+  .patch("/:handle/:project/versions/*", async (c) => {
+    // The labels of version `?n=` (#102): the whole set. The version itself stays as it is.
+    const found = await ownPrompt(c, "/versions");
+    const number = Number(c.req.query("n"));
+    if (!found || !Number.isInteger(number) || number < 1) return notFound(c);
+    const { labels } = await parseJson(c, versionLabelsSchema, "checkLabels");
+    const [row] = await c
+      .get("db")
+      .update(promptVersion)
+      .set({ labels })
+      .where(and(eq(promptVersion.promptId, found.item.row.id), eq(promptVersion.number, number)))
+      .returning({ id: promptVersion.id });
+    return row ? c.body(null, 204) : notFound(c);
   })
   .delete("/:handle/:project/versions/*", async (c) => {
     // Deletes one version for good (feature 73); the last remaining version cannot go.
