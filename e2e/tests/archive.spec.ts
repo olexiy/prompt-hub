@@ -56,13 +56,18 @@ test("download a project as zip and import it again as a new project (#57)", asy
 
   // Not a zip: refused before anything happens.
   await page.goto("/");
-  const picker = page.getByLabel("Choose a project .zip");
+  await page.getByRole("button", { name: "Import project" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import a project" });
+  await expect(dialog.getByText("every file becomes a prompt", { exact: false })).toBeVisible();
+  const picker = dialog.getByLabel("Choose a project .zip");
   await picker.setInputFiles({
     name: "notes.zip",
     mimeType: "application/zip",
     buffer: Buffer.from("plain text"),
   });
-  await expect(page.getByText("“notes.zip” is not a zip archive.")).toBeVisible();
+  // The problem is said inside the dialog, where the person is looking (#90).
+  await expect(dialog.getByRole("alert")).toContainText("“notes.zip” is not a zip archive.");
+  await expectFitsScreen(page);
 
   // Import the downloaded archive under a new slug.
   await picker.setInputFiles({ name: "clips.zip", mimeType: "application/zip", buffer: zip });

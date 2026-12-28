@@ -3,6 +3,7 @@ import { Banner, Button, FormControl, Heading, TextInput } from "@primer/react";
 import { useState } from "react";
 import { ApiError, post } from "../api";
 import { useI18n } from "../i18n";
+import { showToast } from "../shell/Toasts";
 
 /**
  * "Duplicate" on a prompt (#51): title and URL slug of the copy, prefilled with "(copy)" and
@@ -34,6 +35,7 @@ export function DuplicatePrompt({
     setError(null);
     try {
       await post(apiCopy, { slug, title });
+      showToast(t("toast.duplicated"));
       onCreated(slug);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("error.generic"));

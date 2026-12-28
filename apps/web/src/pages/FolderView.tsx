@@ -13,6 +13,7 @@ import { ApiError, del, patch } from "../api";
 import { useI18n } from "../i18n";
 import { navigate, RouterLink, useQueryParam } from "../router";
 import { TagChips, TagFilter, tagSearch } from "../shell/Tags";
+import { showToast } from "../shell/Toasts";
 import { CreateForm } from "./CreateForm";
 import { ImportPrompt, readPromptFile } from "./ImportPrompt";
 import { ProjectSettings } from "./ProjectSettings";
@@ -127,6 +128,7 @@ export function FolderView({
     });
     if (!ok) return;
     await del(`${api}/path/${path.join("/")}`);
+    showToast(t("toast.deleted", { name: listing.name }));
     navigate([projectUrl, ...path.slice(0, -1)].join("/"));
   }
 

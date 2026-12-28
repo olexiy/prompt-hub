@@ -4,6 +4,7 @@ import { Button, Label, Spinner, useConfirm } from "@primer/react";
 import { useState } from "react";
 import { ApiError, del, get, post } from "../api";
 import { useI18n } from "../i18n";
+import { showToast } from "../shell/Toasts";
 import { useApi } from "../useApi";
 import { DiffView } from "./DiffView";
 
@@ -52,7 +53,12 @@ export function History({
       cancelButtonContent: t("item.cancel"),
       confirmButtonType: "danger",
     });
-    if (ok) await act(() => del(`${apiVersions}?n=${String(n)}`));
+    if (ok) {
+      await act(async () => {
+        await del(`${apiVersions}?n=${String(n)}`);
+        showToast(t("toast.versionDeleted", { n: String(n) }));
+      });
+    }
   }
 
   /** The next older version's number, if any. */
@@ -143,7 +149,12 @@ export function History({
               {!v.current && (
                 <Button
                   size="small"
-                  onClick={() => void act(() => post(apiVersions, { restore: v.number }))}
+                  onClick={() =>
+                    void act(async () => {
+                      await post(apiVersions, { restore: v.number });
+                      showToast(t("toast.restored", { n: String(v.number) }));
+                    })
+                  }
                 >
                   {t("history.restore")}
                 </Button>

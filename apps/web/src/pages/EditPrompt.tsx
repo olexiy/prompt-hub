@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError, patch, post, put } from "../api";
 import { useI18n } from "../i18n";
 import { filledDefs, PlaceholderWarning, VariableDefs } from "./VariableDefs";
+import { showToast } from "../shell/Toasts";
 
 /**
  * Edit mode of a prompt: title, text and variable defaults/descriptions. "Save" edits the current
@@ -66,6 +67,7 @@ export function EditPrompt({
       // A new version only on request (even unchanged: a snapshot before experimenting).
       if (asNewVersion) await post(apiVersions, content);
       else if (changed) await put(apiVersions, content);
+      showToast(t(asNewVersion ? "toast.newVersion" : "toast.saved"));
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("error.generic"));

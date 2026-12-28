@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { ApiError, del, patch } from "../api";
 import { useI18n } from "../i18n";
+import { showToast } from "../shell/Toasts";
 import { navigate } from "../router";
 import { parseTags } from "../shell/Tags";
 
@@ -76,6 +77,10 @@ export function ProjectSettings({
   const toggleArchive = () =>
     run(async () => {
       await patch(api, { archived: !project.archived });
+      showToast(t(project.archived ? "toast.unarchived" : "toast.archived"), async () => {
+        await patch(api, { archived: project.archived });
+        onChanged();
+      });
       onChanged();
     });
 
@@ -109,6 +114,7 @@ export function ProjectSettings({
   const remove = () =>
     run(async () => {
       await del(api);
+      showToast(t("toast.deleted", { name: project.name }));
       navigate("/");
     });
 
