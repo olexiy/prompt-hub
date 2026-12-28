@@ -12,6 +12,7 @@ import {
   FileDirectoryIcon,
   HistoryIcon,
   PencilIcon,
+  ProjectTemplateIcon,
   StarFillIcon,
   StarIcon,
   TrashIcon,
@@ -41,6 +42,7 @@ import { EditPrompt } from "./EditPrompt";
 import { History } from "./History";
 import { MetaBox } from "./MetaBox";
 import { NotesBox } from "./NotesBox";
+import { SaveTemplate } from "./SaveTemplate";
 
 /** Prompt text with the variables filled in and marked. */
 function Rendered({
@@ -100,7 +102,7 @@ export function PromptPage({
     detail.access === "owner" ? readDraft(draftKey) : null,
   );
   const [restored, setRestored] = useState<Draft | null>(null);
-  const [mode, setMode] = useState<"view" | "edit" | "history" | "duplicate">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "history" | "duplicate" | "template">("view");
   const isOwner = detail.access === "owner";
   const api = `/api/projects/${handle}/${project}`;
   const itemPath = [...detail.folder, detail.slug].join("/");
@@ -238,6 +240,16 @@ export function PromptPage({
             >
               {t("prompt.duplicate")}
             </Button>
+            <Button
+              size="small"
+              leadingVisual={ProjectTemplateIcon}
+              aria-pressed={mode === "template"}
+              onClick={() => {
+                setMode(mode === "template" ? "view" : "template");
+              }}
+            >
+              {t("templates.save")}
+            </Button>
             <ActionMenu>
               <ActionMenu.Button size="small" leadingVisual={FileDirectoryIcon}>
                 {t("prompt.move")}
@@ -354,6 +366,14 @@ export function PromptPage({
             navigate(["", handle, project, ...detail.folder, slug].join("/"));
           }}
           onCancel={() => {
+            setMode("view");
+          }}
+        />
+      )}
+      {mode === "template" && (
+        <SaveTemplate
+          detail={detail}
+          onDone={() => {
             setMode("view");
           }}
         />

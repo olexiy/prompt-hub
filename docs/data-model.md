@@ -20,21 +20,23 @@ erDiagram
   app_user ||--o{ prompt_use : has
   prompt ||--o{ prompt_use : "starred, copied"
   prompt ||--o{ prompt_note : has
+  app_user ||--o{ prompt_template : owns
 ```
 
-| Table                              | Purpose                              | Notes                                                                                                                                                                              |
-| ---------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app_user`                         | person; `id` = Supabase Auth user id | `handle` unique slug; locale en/ru/de; theme; plan FREE/PRO                                                                                                                        |
-| `project`                          | top-level container                  | slug unique per owner; visibility PRIVATE/PUBLIC; `search` tsvector (name + description)                                                                                           |
-| `folder`                           | optional, nestable                   | slug unique per parent (NULLS NOT DISTINCT)                                                                                                                                        |
-| `prompt`                           | a prompt                             | slug unique per folder; type TEXT/CHAT/MEDIA; `current_version_id` = live version (SET NULL if deleted); `meta` JSONB key–value fields (#52, rules in `packages/core/src/meta.ts`) |
-| `prompt_version`                   | immutable snapshot                   | `number` unique per prompt; `body`; `variables` JSONB `[{name,type,default,description,options}]`; `sections` JSONB `[{name,body}]` or null (#99); `search` tsvector               |
-| `tag`, `project_tag`, `prompt_tag` | owner's tags on projects and prompts | tag names follow the slug rule                                                                                                                                                     |
-| `invite`                           | single-use invites (Phase 2)         | only a hash of the code                                                                                                                                                            |
-| `api_token`                        | personal API tokens (#84)            | SHA-256 of the token, scopes, optional project, expiry, last use                                                                                                                   |
-| `prompt_use`                       | favourites and last copy (#104)      | per user and prompt: starred since, last copied at                                                                                                                                 |
-| `prompt_note`                      | private notes on a prompt (#106)     | text up to 1500 characters, optional version; read by owner routes only                                                                                                            |
-| `plan_limit`                       | limits per plan                      | seeded: FREE 25 projects / 250 prompts, PRO unlimited; enforced from v3                                                                                                            |
+| Table                              | Purpose                                    | Notes                                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_user`                         | person; `id` = Supabase Auth user id       | `handle` unique slug; locale en/ru/de; theme; plan FREE/PRO                                                                                                                        |
+| `project`                          | top-level container                        | slug unique per owner; visibility PRIVATE/PUBLIC; `search` tsvector (name + description)                                                                                           |
+| `folder`                           | optional, nestable                         | slug unique per parent (NULLS NOT DISTINCT)                                                                                                                                        |
+| `prompt`                           | a prompt                                   | slug unique per folder; type TEXT/CHAT/MEDIA; `current_version_id` = live version (SET NULL if deleted); `meta` JSONB key–value fields (#52, rules in `packages/core/src/meta.ts`) |
+| `prompt_version`                   | immutable snapshot                         | `number` unique per prompt; `body`; `variables` JSONB `[{name,type,default,description,options}]`; `sections` JSONB `[{name,body}]` or null (#99); `search` tsvector               |
+| `tag`, `project_tag`, `prompt_tag` | owner's tags on projects and prompts       | tag names follow the slug rule                                                                                                                                                     |
+| `invite`                           | single-use invites (Phase 2)               | only a hash of the code                                                                                                                                                            |
+| `api_token`                        | personal API tokens (#84)                  | SHA-256 of the token, scopes, optional project, expiry, last use                                                                                                                   |
+| `prompt_use`                       | favourites and last copy (#104)            | per user and prompt: starred since, last copied at                                                                                                                                 |
+| `prompt_note`                      | private notes on a prompt (#106)           | text up to 1500 characters, optional version; read by owner routes only                                                                                                            |
+| `prompt_template`                  | own starting points for new prompts (#100) | name unique per owner; text, sections, variables, tags, meta                                                                                                                       |
+| `plan_limit`                       | limits per plan                            | seeded: FREE 25 projects / 250 prompts, PRO unlimited; enforced from v3                                                                                                            |
 
 ## Rules
 

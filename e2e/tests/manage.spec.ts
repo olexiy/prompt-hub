@@ -50,7 +50,7 @@ test("project settings: rename and new slug, archive, duplicate a prompt, delete
   await settings.getByLabel(/^URL slug/).fill("letters");
   await expect(settings.getByText(/Old links to this project stop working/)).toBeVisible();
   await expectFitsScreen(page);
-  await settings.getByRole("button", { name: "Save" }).click();
+  await settings.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/${handle}/letters$`));
   await expect(page.locator(".ph-about")).toContainText("Letters");
 

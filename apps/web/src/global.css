@@ -722,3 +722,8 @@ button.ph-topic:hover,
   /* Selecting the whole preview by hand takes the text only. */
   user-select: none;
 }
+
+/* A field with a button beside it (#100) */
+.ph-align-end {
+  align-items: flex-end;
+}

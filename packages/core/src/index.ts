@@ -20,6 +20,7 @@ export * from "./variables";
 export * from "./sections";
 export * from "./slug";
 export * from "./tags";
+export * from "./templates";
 export * from "./tokens";
 
 /** Product name shown in the UI and in API responses until the final name is chosen (#7). */
