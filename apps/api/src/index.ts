@@ -12,6 +12,7 @@ import { projectRoutes, publicProjectRoutes, tagRoutes } from "./projects/routes
 import { archiveRoutes } from "./projects/archive";
 import { searchRoutes } from "./projects/search";
 import { templateRoutes } from "./projects/templates";
+import { valueSetRoutes } from "./projects/values";
 import { buildCheck } from "./security/build";
 import { handleError, handleNotFound } from "./security/errors";
 import { securityHeaders } from "./security/headers";
@@ -39,6 +40,7 @@ app.route("/tokens", tokenRoutes);
 app.route("/projects", projectRoutes);
 app.route("/projects", archiveRoutes);
 app.route("/projects", noteRoutes);
+app.route("/projects", valueSetRoutes);
 app.route("/public/projects", publicProjectRoutes);
 app.route("/tags", tagRoutes);
 app.route("/search", searchRoutes);

@@ -727,3 +727,23 @@ button.ph-topic:hover,
 .ph-align-end {
   align-items: flex-end;
 }
+
+/* Typed variables and value sets (#101) */
+.ph-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ph-sets {
+  border-top: 1px solid var(--borderColor-muted);
+}
+.ph-plain-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ph-min0 {
+  min-width: 0;
+}

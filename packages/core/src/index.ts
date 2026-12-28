@@ -16,6 +16,7 @@ export * from "./projectzip";
 export * from "./notes";
 export * from "./routes";
 export * from "./search";
+export * from "./valuesets";
 export * from "./variables";
 export * from "./sections";
 export * from "./slug";

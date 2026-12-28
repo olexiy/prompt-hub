@@ -176,6 +176,7 @@ describe("authorisation", () => {
       ["PUT", "/api/projects/a/b/mark/c"],
       ["GET", "/api/projects/a/b/notes/c"],
       ["GET", "/api/templates"],
+      ["GET", "/api/projects/a/b/values/c"],
       ["POST", "/api/templates"],
       ["POST", "/api/projects/a/b/notes/c"],
       ["GET", "/api/prompts"],

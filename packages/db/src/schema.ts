@@ -153,10 +153,13 @@ export const prompt = pgTable(
 /** One variable of a version: `{{name}}` with optional type, default and description. */
 export interface VariableDef {
   name: string;
-  type?: "text" | "select" | "number" | "boolean" | "multiline";
-  default?: string;
-  description?: string;
-  options?: string[];
+  /** None means text; rules in `packages/core/src/variables.ts` (#101). */
+  type?: "text" | "select" | "number" | undefined;
+  default?: string | undefined;
+  description?: string | undefined;
+  options?: string[] | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
 }
 
 /** Immutable snapshots of a prompt; deleting one removes the row (feature 73). */
@@ -321,6 +324,21 @@ export const promptNote = pgTable(
     index("prompt_note_version_idx").on(t.versionId),
     check("prompt_note_text_length", sql`length(${t.text}) between 1 and 1500`),
   ],
+);
+
+/** Saved values for a prompt's variables (feature 19, #101), for its owner only. */
+export const promptValueSet = pgTable(
+  "prompt_value_set",
+  {
+    id: id(),
+    promptId: uuid("prompt_id")
+      .notNull()
+      .references(() => prompt.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    values: jsonb("values").$type<Record<string, string>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("prompt_value_set_prompt_name").on(t.promptId, t.name)],
 );
 
 /** A user's own starting points for new prompts (feature 87, #100). */

@@ -46,12 +46,69 @@ export function invalidPlaceholders(body: string): string[] {
   return [...found];
 }
 
-export const variableDefSchema = z.strictObject({
-  name: z.string().refine(isVariableName, "Invalid variable name"),
-  default: z.string().max(MAX_DEFAULT).optional(),
-  description: z.string().max(MAX_DESCRIPTION).optional(),
-});
-export type VariableDef = z.infer<typeof variableDefSchema>;
+export const VARIABLE_TYPES = ["text", "select", "number"] as const;
+export type VariableType = (typeof VARIABLE_TYPES)[number];
+export const MAX_OPTIONS = 50;
+export const OPTION_MAX = 500;
+
+export const variableDefSchema = z
+  .strictObject({
+    name: z.string().refine(isVariableName, "Invalid variable name"),
+    /** None means text (#101). */
+    type: z.enum(VARIABLE_TYPES).optional(),
+    default: z.string().max(MAX_DEFAULT).optional(),
+    description: z.string().max(MAX_DESCRIPTION).optional(),
+    /** The choices of a `select`. */
+    options: z.array(z.string().trim().min(1).max(OPTION_MAX)).max(MAX_OPTIONS).optional(),
+    /** The range of a `number`, both ends included. */
+    min: z.number().optional(),
+    max: z.number().optional(),
+  })
+  .refine((d) => variableProblem(d) === null, "Definition does not fit its type");
+export interface VariableDef {
+  name: string;
+  type?: VariableType | undefined;
+  default?: string | undefined;
+  description?: string | undefined;
+  options?: string[] | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+}
+
+/** Whether a variable accepts a value: one of its options, or a number in its range. */
+export function acceptsValue(def: VariableDef | undefined, value: string): boolean {
+  if (def?.type === "select") return (def.options ?? []).includes(value);
+  if (def?.type !== "number") return true;
+  if (!/^-?\d+(\.\d+)?$/.test(value)) return false;
+  const n = Number(value);
+  return n >= (def.min ?? -Infinity) && n <= (def.max ?? Infinity);
+}
+
+/** What is wrong with a definition: no usable options, an empty range, a default outside them. */
+export function variableProblem(def: VariableDef): "options" | "range" | "default" | null {
+  const { type = "text", options, min, max } = def;
+  if (type === "select" ? !options?.length || new Set(options).size < options.length : options) {
+    return "options";
+  }
+  const ranged = min !== undefined || max !== undefined;
+  if (ranged && (type !== "number" || (min ?? -Infinity) > (max ?? Infinity))) return "range";
+  return def.default && !acceptsValue(def, def.default) ? "default" : null;
+}
+
+/** A definition without empty or foreign fields, as it is stored and returned. */
+export function cleanDefinition(def: VariableDef): VariableDef {
+  const { name, type, description, min, max } = def;
+  const options = [...new Set((def.options ?? []).map((o) => o.trim()).filter(Boolean))];
+  return {
+    name,
+    ...(type && type !== "text" ? { type } : {}),
+    ...(def.default ? { default: def.default } : {}),
+    ...(description ? { description } : {}),
+    ...(type === "select" ? { options } : {}),
+    ...(type === "number" && min !== undefined ? { min } : {}),
+    ...(type === "number" && max !== undefined ? { max } : {}),
+  };
+}
 
 /** A version's definitions: at most 100, names unique. */
 export const variableDefsSchema = z
@@ -85,24 +142,34 @@ export interface RenderResult {
   text: string;
   /** Variables with neither a value nor a default; their placeholders stay in `text`. */
   unfilled: string[];
+  /** Variables given a value their type does not accept (#101); their placeholders stay too. */
+  invalid: string[];
+}
+
+/** What goes in for a variable: the given value, else the default; null keeps the placeholder. */
+export function valueToInsert(def: VariableDef | undefined, given: string | undefined) {
+  const value = given || def?.default;
+  if (!value) return { value: null, reason: "unfilled" as const };
+  return acceptsValue(def, value) ? { value } : { value: null, reason: "invalid" as const };
 }
 
 /**
  * Fills placeholders: the given value, else the definition's default, else the placeholder
- * stays as written and the name is reported as unfilled. An empty string counts as not given.
+ * stays as written and the name is reported as unfilled. An empty string counts as not given; a
+ * value that does not fit the variable's type is never inserted.
  */
 export function renderPrompt(
   body: string,
   values: Readonly<Record<string, string | undefined>>,
   defs: readonly VariableDef[] = [],
 ): RenderResult {
-  const defaults = new Map(defs.map((d) => [d.name, d.default]));
-  const unfilled = new Set<string>();
+  const byName = new Map(defs.map((d) => [d.name, d]));
+  const missing = { unfilled: new Set<string>(), invalid: new Set<string>() };
   const text = body.replace(placeholderPattern(), (placeholder, name: string) => {
-    const value = values[name] || defaults.get(name);
-    if (value) return value;
-    unfilled.add(name);
+    const { value, reason } = valueToInsert(byName.get(name), values[name]);
+    if (value !== null) return value;
+    missing[reason].add(name);
     return placeholder;
   });
-  return { text, unfilled: [...unfilled] };
+  return { text, unfilled: [...missing.unfilled], invalid: [...missing.invalid] };
 }
