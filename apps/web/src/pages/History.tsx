@@ -1,4 +1,4 @@
-import type { VersionDetail, VersionSummary } from "@prompt-hub/core";
+import { restoredFrom, type VersionDetail, type VersionSummary } from "@prompt-hub/core";
 import { HistoryIcon } from "@primer/octicons-react";
 import { Button, Label, Spinner, useConfirm } from "@primer/react";
 import { useState } from "react";
@@ -31,6 +31,11 @@ export function History({
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const when = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+
+  const label = (message: string) => {
+    const n = restoredFrom(message);
+    return n === undefined ? message : t("history.restored", { n });
+  };
 
   async function act(run: () => Promise<unknown>) {
     setError(null);
@@ -110,7 +115,7 @@ export function History({
           <div className="ph-box-row ph-commit" key={v.number}>
             <div className="ph-main-col">
               <b>v{v.number}</b>
-              {v.message && <> · {v.message}</>}
+              {v.message && <> · {label(v.message)}</>}
               <div className="ph-muted ph-small ph-date">{when.format(new Date(v.createdAt))}</div>
             </div>
             <span>{v.current && <Label variant="success">{t("prompt.live")}</Label>}</span>
@@ -178,7 +183,7 @@ export function History({
         <div className="ph-box">
           <div className="ph-box-head">
             <b>v{open.number}</b>
-            <span className="ph-muted">{open.message}</span>
+            <span className="ph-muted">{label(open.message)}</span>
           </div>
           <pre className="ph-prompt-body" data-testid="version-body">
             {open.body}

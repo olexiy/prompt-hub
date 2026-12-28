@@ -46,7 +46,9 @@ function Line({ line }: { line: DiffLine }) {
 export function DiffView({ from, to }: { from: VersionDetail; to: VersionDetail }) {
   const { t } = useI18n();
   const hunks = diffHunks(from.body, to.body);
-  const changed = hunks.flatMap((h) => h.lines).filter((l) => l.kind !== "same").length;
+  const count = (kind: DiffLine["kind"]) =>
+    String(hunks.flatMap((h) => h.lines).filter((l) => l.kind === kind).length);
+  const lines = { added: count("add"), removed: count("del") };
   const before = new Map(from.variables.map((v) => [v.name, v]));
   const after = new Map(to.variables.map((v) => [v.name, v]));
   const added = [...after.keys()].filter((n) => !before.has(n));
@@ -62,7 +64,10 @@ export function DiffView({ from, to }: { from: VersionDetail; to: VersionDetail 
         <b>
           v{from.number} → v{to.number}
         </b>
-        <span className="ph-muted">{t("diff.linesChanged", { count: String(changed) })}</span>
+        <span role="img" aria-label={t("diff.lines", lines)} title={t("diff.lines", lines)}>
+          <span className="ph-count-add">+{lines.added}</span>{" "}
+          <span className="ph-count-del">−{lines.removed}</span>
+        </span>
       </div>
       {hunks.length === 0 && <p className="ph-muted ph-pad">{t("diff.sameText")}</p>}
       {hunks.length > 0 && (

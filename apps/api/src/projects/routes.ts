@@ -28,6 +28,8 @@ import {
   type ProjectSummary,
   promptCopySchema,
   promptCreateSchema,
+  restoredMessage,
+  type FolderContents,
   type ProjectItem,
   type PromptDetail,
   syncDefinitions,
@@ -549,6 +551,27 @@ export const projectRoutes = new Hono<AppEnv>()
       .sort((a, b) => a.path.join("/").localeCompare(b.path.join("/")));
     return c.json({ folders });
   })
+  .get("/:handle/:project/contents/*", async (c) => {
+    // How much a folder holds, for the question before it is deleted (#92).
+    const proj = await ownProject(c);
+    const path = pathSegments(c, "/contents");
+    if (!proj || !path || path.length === 0) return notFound(c);
+    const db = c.get("db");
+    const dir = await findFolder(db, proj.id, path);
+    if (!dir?.id) return notFound(c);
+    const [counts] = await db.execute<Record<keyof FolderContents, number>>(sql`
+      with recursive tree as (
+        select id from folder where id = ${dir.id}
+        union all
+        select f.id from folder f join tree on f.parent_id = tree.id
+      ), inside as (select id from prompt where folder_id in (select id from tree))
+      select (select count(*)::int from tree) - 1 as folders,
+             (select count(*)::int from inside) as prompts,
+             (select count(*)::int from prompt_version where prompt_id in (select id from inside))
+               as versions`);
+    if (!counts) throw new Error("count returned nothing");
+    return c.json({ ...counts } satisfies FolderContents);
+  })
   .post("/:handle/:project/folders", async (c) => {
     const proj = await ownProject(c);
     if (!proj) return notFound(c);
@@ -804,7 +827,7 @@ export const projectRoutes = new Hono<AppEnv>()
       content = {
         body: old.body,
         variables: cleanDefs(old.variables),
-        message: `Restored v${String(old.number)}`,
+        message: restoredMessage(old.number),
       };
     } else {
       // Versions carry no user message; only restores get an automatic label.

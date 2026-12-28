@@ -10,6 +10,23 @@ import { handleLinkClick, navigate, RouterLink, useQueryParam } from "../router"
 const NEXT_THEME: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
 const THEME_ICON = { system: DeviceDesktopIcon, light: SunIcon, dark: MoonIcon } as const;
 
+/** First stop of the Tab key: jumps over the header (#92). Visible only while focused. */
+function SkipLink() {
+  const { t } = useI18n();
+  return (
+    <a
+      href="#content"
+      className="ph-skip"
+      onClick={(e) => {
+        e.preventDefault();
+        document.getElementById("content")?.focus();
+      }}
+    >
+      {t("header.skip")}
+    </a>
+  );
+}
+
 /** `handle / project / folder / prompt` for the current route (mockup header). */
 function Breadcrumb({ route }: { route: Route }) {
   const names = useNames();
@@ -95,6 +112,7 @@ export function Header({
   }, []);
   return (
     <header className="ph-header">
+      <SkipLink />
       <div className="ph-header-inner">
         <RouterLink href="/" className="ph-logo" aria-label={t("header.home")} muted>
           <span className="ph-logo-mark" aria-hidden="true">
@@ -117,7 +135,7 @@ export function Header({
             type="search"
             leadingVisual={SearchIcon}
             trailingVisual={<kbd className="ph-kbd">/</kbd>}
-            placeholder={t("header.search")}
+            placeholder={t("header.searchShort")}
             aria-label={t("header.search")}
             value={query}
             maxLength={200}
@@ -172,6 +190,7 @@ export function VisitorHeader({ route }: { route: Route }) {
   const signIn = signInPath(routePath(route));
   return (
     <header className="ph-header">
+      <SkipLink />
       <div className="ph-header-inner">
         <RouterLink href="/" className="ph-logo" aria-label={t("header.home")} muted>
           <span className="ph-logo-mark" aria-hidden="true">

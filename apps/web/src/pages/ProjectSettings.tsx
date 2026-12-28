@@ -197,12 +197,12 @@ export function ProjectSettings({
         </div>
       </form>
 
-      <section className="ph-box ph-danger ph-form ph-pad" aria-label={t("settings.dangerZone")}>
-        <Heading as="h2" className="ph-h2">
+      <section className="ph-box ph-danger" aria-label={t("settings.dangerZone")}>
+        <Heading as="h2" className="ph-h2 ph-pad">
           {t("settings.dangerZone")}
         </Heading>
-        <div className="ph-row ph-wrap">
-          <p className="ph-grow ph-m0">
+        <div className="ph-danger-row">
+          <p className="ph-m0">
             <b>
               {project.visibility === "PUBLIC"
                 ? t("settings.makePrivate")
@@ -219,8 +219,8 @@ export function ProjectSettings({
             {project.visibility === "PUBLIC" ? t("settings.makePrivate") : t("settings.makePublic")}
           </Button>
         </div>
-        <div className="ph-row ph-wrap">
-          <p className="ph-grow ph-m0">
+        <div className="ph-danger-row">
+          <p className="ph-m0">
             <b>{project.archived ? t("settings.unarchive") : t("settings.archive")}</b>
             <br />
             <span className="ph-muted">
@@ -232,38 +232,40 @@ export function ProjectSettings({
           </Button>
         </div>
         <form
-          className="ph-form"
+          className="ph-danger-row"
           onSubmit={(e) => {
             e.preventDefault();
             if (confirmName === project.name) void remove();
           }}
         >
-          <p className="ph-m0">
-            <b>{t("settings.deleteProject")}</b>
-            <br />
-            <span className="ph-muted">{t("settings.deleteHint")}</span>
-          </p>
-          <FormControl>
-            <FormControl.Label>{t("settings.typeName", { name: project.name })}</FormControl.Label>
-            <TextInput
-              block
-              autoComplete="off"
-              value={confirmName}
-              onChange={(e) => {
-                setConfirmName(e.target.value);
-              }}
-            />
-          </FormControl>
-          <div>
-            <Button
-              type="submit"
-              variant="danger"
-              leadingVisual={TrashIcon}
-              disabled={busy || confirmName !== project.name}
-            >
-              {t("settings.deleteProject")}
-            </Button>
+          <div className="ph-form">
+            <p className="ph-m0">
+              <b>{t("settings.deleteProject")}</b>
+              <br />
+              <span className="ph-muted">{t("settings.deleteHint")}</span>
+            </p>
+            <FormControl>
+              <FormControl.Label>
+                {t("settings.typeName", { name: project.name })}
+              </FormControl.Label>
+              <TextInput
+                block
+                autoComplete="off"
+                value={confirmName}
+                onChange={(e) => {
+                  setConfirmName(e.target.value);
+                }}
+              />
+            </FormControl>
           </div>
+          <Button
+            type="submit"
+            variant="danger"
+            leadingVisual={TrashIcon}
+            disabled={busy || confirmName !== project.name}
+          >
+            {t("settings.deleteProject")}
+          </Button>
         </form>
       </section>
     </div>

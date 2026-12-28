@@ -18,6 +18,7 @@ export const projectCreateSchema = z.strictObject({
   slug,
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(1000).default(""),
+  visibility: z.enum(["PRIVATE", "PUBLIC"]).default("PRIVATE"),
 });
 export type ProjectCreate = z.input<typeof projectCreateSchema>;
 
@@ -143,6 +144,21 @@ export interface FolderSummary {
   slug: string;
   name: string;
 }
+
+/** Everything below a folder, at any depth: what deleting it would remove (#92). */
+export interface FolderContents {
+  folders: number;
+  prompts: number;
+  versions: number;
+}
+
+/**
+ * Label of a version made by "Restore". Versions carry no other message, so the web app reads
+ * the number back from it and shows the label in the user's language (#92).
+ */
+export const restoredMessage = (n: number): string => `Restored v${String(n)}`;
+export const restoredFrom = (message: string): string | undefined =>
+  /^Restored v(\d+)$/.exec(message)?.[1];
 
 /** A project root (`path: []`) or a folder, with what is directly inside it. */
 export interface FolderListing {
