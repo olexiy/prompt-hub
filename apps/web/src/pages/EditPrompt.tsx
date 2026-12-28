@@ -1,7 +1,8 @@
 import { syncDefinitions, type PromptDetail, type VariableDef } from "@prompt-hub/core";
 import { Banner, Button, FormControl, Textarea, TextInput, useConfirm } from "@primer/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, patch, post, put } from "../api";
+import { clearDraft, writeDraft, type Draft } from "../drafts";
 import { useI18n } from "../i18n";
 import { filledDefs, PlaceholderWarning, VariableDefs } from "./VariableDefs";
 import { showToast } from "../shell/Toasts";
@@ -13,12 +14,17 @@ import { showToast } from "../shell/Toasts";
  */
 export function EditPrompt({
   detail,
+  draft,
+  draftKey,
   api,
   urlPrefix,
   onSaved,
   onCancel,
 }: {
   detail: PromptDetail;
+  /** Unsaved edits to start from instead of the saved prompt (#103). */
+  draft: Draft | null;
+  draftKey: string;
   /** API address of the project. */
   api: string;
   urlPrefix: string;
@@ -27,12 +33,12 @@ export function EditPrompt({
   onCancel: () => void;
 }) {
   const { t } = useI18n();
-  const [title, setTitle] = useState(detail.title);
-  const [slug, setSlug] = useState(detail.slug);
+  const [title, setTitle] = useState(draft?.title ?? detail.title);
+  const [slug, setSlug] = useState(draft?.slug ?? detail.slug);
   // What the server has: it is ahead of `detail` when a later step of a save failed.
   const [savedSlug, setSavedSlug] = useState(detail.slug);
-  const [body, setBody] = useState(detail.version.body);
-  const [defs, setDefs] = useState<VariableDef[]>(detail.version.variables);
+  const [body, setBody] = useState(draft?.body ?? detail.version.body);
+  const [defs, setDefs] = useState<VariableDef[]>(draft?.variables ?? detail.version.variables);
   const [busy, setBusy] = useState<"save" | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Definitions follow the text as it is typed: new variables appear, removed ones disappear.
@@ -42,6 +48,27 @@ export function EditPrompt({
     body !== detail.version.body ||
     JSON.stringify(shown) !== JSON.stringify(detail.version.variables);
   const dirty = changed || title !== detail.title || slug !== savedSlug;
+
+  // Every edit goes to the draft at once, so there is no moment in which it could be lost. An
+  // untouched editor leaves the stored draft alone: it may be the one still on offer.
+  const stored = useRef(draft !== null);
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    if (dirty) {
+      writeDraft(draftKey, { title, slug, body, variables: defs, base: detail.updatedAt });
+      stored.current = true;
+    } else if (stored.current) {
+      clearDraft(draftKey);
+      stored.current = false;
+    }
+  }, [dirty, draftKey, title, slug, body, defs, detail.updatedAt]);
+
+  /** The edit is over: saved, or thrown away on purpose. */
+  function finish() {
+    done.current = true;
+    if (stored.current) clearDraft(draftKey);
+  }
 
   /** Cancel asks before throwing edits away (UX review #38). */
   async function cancel() {
@@ -57,6 +84,7 @@ export function EditPrompt({
     ) {
       return;
     }
+    finish();
     onCancel();
   }
 
@@ -81,6 +109,7 @@ export function EditPrompt({
       if (asNewVersion) await post(apiVersions, content);
       else if (changed) await put(apiVersions, content);
       showToast(t(asNewVersion ? "toast.newVersion" : "toast.saved"));
+      finish();
       onSaved(slug);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("error.generic"));

@@ -12,6 +12,7 @@ import {
 import {
   ActionList,
   ActionMenu,
+  Banner,
   Button,
   FormControl,
   Heading,
@@ -20,6 +21,7 @@ import {
   useConfirm,
 } from "@primer/react";
 import { useRef, useState } from "react";
+import { clearDraft, readDraft, type Draft } from "../drafts";
 import { useI18n } from "../i18n";
 import { showToast } from "../shell/Toasts";
 import { ApiError, del, patch } from "../api";
@@ -48,12 +50,18 @@ export function PromptPage({
   /** Reload the prompt after a save, restore or delete of a version. */
   onChanged: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const confirm = useConfirm();
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const preview = useRef<HTMLPreElement>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  // Unsaved edits from an earlier visit (#103): offered until answered, then given to the editor.
+  const draftKey = [handle, project, ...detail.folder, detail.slug].join("/");
+  const [offered, setOffered] = useState(() =>
+    detail.access === "owner" ? readDraft(draftKey) : null,
+  );
+  const [restored, setRestored] = useState<Draft | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "history" | "duplicate">("view");
   const isOwner = detail.access === "owner";
   const api = `/api/projects/${handle}/${project}`;
@@ -198,6 +206,41 @@ export function PromptPage({
           </>
         )}
       </div>
+      {offered && (mode === "view" || mode === "edit") && (
+        <Banner
+          variant="warning"
+          title={t("draft.title")}
+          hideTitle
+          description={t(offered.base === detail.updatedAt ? "draft.offer" : "draft.offerChanged", {
+            date: new Intl.DateTimeFormat(locale, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }).format(new Date(offered.savedAt)),
+          })}
+          primaryAction={
+            <Banner.PrimaryAction
+              onClick={() => {
+                setRestored(offered);
+                setOffered(null);
+                setMode("edit");
+              }}
+            >
+              {t("draft.restore")}
+            </Banner.PrimaryAction>
+          }
+          secondaryAction={
+            <Banner.SecondaryAction
+              onClick={() => {
+                // An edit going on has replaced it in the storage already; that one stays.
+                if (readDraft(draftKey)?.savedAt === offered.savedAt) clearDraft(draftKey);
+                setOffered(null);
+              }}
+            >
+              {t("draft.discard")}
+            </Banner.SecondaryAction>
+          }
+        />
+      )}
       {error && (
         <p className="ph-warn ph-m0" role="alert">
           {error}
@@ -218,15 +261,21 @@ export function PromptPage({
       />
       {mode === "edit" && (
         <EditPrompt
+          key={restored?.savedAt ?? ""}
           detail={detail}
+          draft={restored}
+          draftKey={draftKey}
           api={api}
           urlPrefix={`${window.location.host}/${[handle, project, ...detail.folder].join("/")}`}
           onSaved={(slug) => {
+            setRestored(null);
+            setOffered(null);
             setMode("view");
             if (slug === detail.slug) onChanged();
             else navigate(["", handle, project, ...detail.folder, slug].join("/"));
           }}
           onCancel={() => {
+            setRestored(null);
             setMode("view");
           }}
         />

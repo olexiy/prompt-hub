@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { get, patch, post, type Me } from "./api";
 import { ResetCallback } from "./auth/ResetCallback";
 import { SignIn } from "./auth/SignIn";
+import { clearAllDrafts } from "./drafts";
 import { I18nProvider } from "./i18n";
 import { Dashboard } from "./pages/Dashboard";
 import { NotFound, Placeholder } from "./pages/Placeholder";
@@ -162,6 +163,7 @@ export function App() {
             void savePrefs({ theme: next }).catch(() => undefined);
           }}
           onSignOut={() => {
+            clearAllDrafts();
             void post("/api/auth/sign-out").finally(() => {
               setSession({ kind: "signed-out" });
             });

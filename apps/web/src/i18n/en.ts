@@ -149,6 +149,12 @@ export const en = {
   "folder.confirmDeleteEmpty": "Delete the empty folder “{name}”?",
   "history.restored": "Restored from v{n}",
   "diff.lines": "Lines added: {added}, removed: {removed}",
+  "draft.title": "Unsaved draft",
+  "draft.offer": "There is an unsaved draft of this prompt from {date}.",
+  "draft.offerChanged":
+    "There is an unsaved draft of this prompt from {date}. The prompt has been changed since the draft was started.",
+  "draft.restore": "Restore draft",
+  "draft.discard": "Discard draft",
   "zip.import": "Import project",
   "zip.pick": "Choose a project .zip",
   "zip.export": "Download as zip",
