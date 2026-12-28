@@ -217,7 +217,7 @@ export function FolderView({
                   ref={picker}
                   type="file"
                   hidden
-                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  accept=".md,.markdown,.txt,.png,.mp4,text/markdown,text/plain,image/png,video/mp4"
                   aria-label={t("import.pick")}
                   onChange={(e) => {
                     void importFile(e.target.files?.[0]);

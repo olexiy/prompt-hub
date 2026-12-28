@@ -1,9 +1,11 @@
 import {
   decodePromptFile,
+  isComfyFileName,
   isPromptFileName,
   MAX_PROMPT_FILE_BYTES,
   orderMeta,
   parsePromptFile,
+  readComfyFile,
   suggestSlug,
   type PromptFile,
 } from "@prompt-hub/core";
@@ -13,10 +15,26 @@ import { ApiError, post } from "../api";
 import { useI18n, type MessageKey } from "../i18n";
 import { TagChips } from "../shell/Tags";
 
-/** A dropped or picked file → prompt fields, or a message key explaining why not (#56). */
+const COMFY_ERRORS = {
+  none: "import.comfyNone",
+  damaged: "import.comfyDamaged",
+  tooLarge: "import.comfyTooLarge",
+} as const satisfies Record<string, MessageKey>;
+
+/**
+ * A dropped or picked file → prompt fields, or a message key explaining why not (#56). A ComfyUI
+ * picture or video (#85) is read here in the browser; it is never uploaded.
+ */
 export async function readPromptFile(
   file: File,
 ): Promise<{ file: PromptFile } | { error: MessageKey; line?: number }> {
+  if (isComfyFileName(file.name)) {
+    const result = await readComfyFile(file.name, {
+      size: file.size,
+      read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()),
+    });
+    return result.ok ? { file: result.file } : { error: COMFY_ERRORS[result.error] };
+  }
   if (!isPromptFileName(file.name)) return { error: "import.type" };
   if (file.size > MAX_PROMPT_FILE_BYTES) return { error: "import.size" };
   const text = decodePromptFile(new Uint8Array(await file.arrayBuffer()));
