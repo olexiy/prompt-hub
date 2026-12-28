@@ -47,7 +47,7 @@ corepack pnpm db:start
 corepack pnpm db:migrate
 ```
 
-`db:start` runs local Supabase in Docker (Postgres on 54322, Auth, Studio on http://127.0.0.1:54323). `db:migrate` needs `DATABASE_URL` (local: `postgresql://postgres:postgres@127.0.0.1:54322/postgres`). After changing `schema.ts`: `corepack pnpm db:generate`, review the SQL, commit it. DB tests need `TEST_DATABASE_URL` (same local URL; CI uses a Postgres 17 service) and create a throwaway database per test file.
+`db:start` runs local Supabase in Docker (Postgres on 44322, Auth, Studio on http://127.0.0.1:44323). `db:migrate` needs `DATABASE_URL` (local: `postgresql://postgres:postgres@127.0.0.1:44322/postgres`). After changing `schema.ts`: `corepack pnpm db:generate`, review the SQL, commit it. DB tests need `TEST_DATABASE_URL` (same local URL; CI uses a Postgres 17 service) and create a throwaway database per test file.
 
 ## Variable syntax
 

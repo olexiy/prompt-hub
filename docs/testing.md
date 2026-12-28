@@ -74,4 +74,4 @@ corepack pnpm db:start
 corepack pnpm db:migrate
 ```
 
-`apps/api/.dev.vars` (gitignored) holds `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from `corepack pnpm exec supabase status -o env`; `DATABASE_URL` / `TEST_DATABASE_URL` = `postgresql://postgres:postgres@127.0.0.1:54322/postgres`. Test users are created through the Auth admin API in the global setups (sign-up is closed) and deleted afterwards.
+`apps/api/.dev.vars` (gitignored) holds `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from `corepack pnpm exec supabase status -o env`; `DATABASE_URL` / `TEST_DATABASE_URL` = `postgresql://postgres:postgres@127.0.0.1:44322/postgres`. Test users are created through the Auth admin API in the global setups (sign-up is closed) and deleted afterwards.

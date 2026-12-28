@@ -20,7 +20,7 @@ function devVar(name: string): string | undefined {
 export const AUTH_FILE = ".auth/user.json";
 
 export default async function globalSetup() {
-  const url = process.env.SUPABASE_URL ?? devVar("SUPABASE_URL") ?? "http://127.0.0.1:54321";
+  const url = process.env.SUPABASE_URL ?? devVar("SUPABASE_URL") ?? "http://127.0.0.1:44321";
   const secret = process.env.SUPABASE_SECRET_KEY ?? devVar("SUPABASE_SECRET_KEY");
   if (!secret) throw new Error("SUPABASE_SECRET_KEY missing (env or apps/api/.dev.vars)");
   const headers = { apikey: secret, authorization: `Bearer ${secret}` };
