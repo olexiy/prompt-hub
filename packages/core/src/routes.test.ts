@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ITEM_DEPTH, parseRoute, routePath, type Route } from "./routes";
+import { MAX_ITEM_DEPTH, parseRoute, routePath, safeNext, signInPath, type Route } from "./routes";
 
 describe("parseRoute", () => {
   it.each<[string, Route]>([
@@ -44,5 +44,33 @@ describe("parseRoute", () => {
     for (const path of ["/", "/settings", "/auth/callback", "/a", "/a/b", "/a/b/c/d"]) {
       expect(routePath(parseRoute(path))).toBe(path);
     }
+  });
+});
+
+describe("safeNext", () => {
+  it.each(["/olexiy/pub/letter", "/settings", "/search?q=rain&tag=night"])("keeps %s", (path) => {
+    expect(safeNext(path)).toBe(path);
+  });
+
+  it.each([
+    "",
+    "https://evil.example/a/b",
+    "//evil.example/a",
+    "/\\evil.example/a",
+    "/\t/evil.example/a",
+    "\\\\evil.example",
+    "javascript:alert(1)",
+    "evil.example",
+    "/auth/callback",
+    "/api/me",
+    "/a/../../api/me",
+  ])("sends %j to the start page", (next) => {
+    expect(safeNext(next)).toBe("/");
+  });
+
+  it("round-trips through the sign-in link", () => {
+    const link = new URL(signInPath("/olexiy/pub"), "https://app.invalid");
+    expect(safeNext(link.searchParams.get("next") ?? "")).toBe("/olexiy/pub");
+    expect(signInPath("/")).toBe("/");
   });
 });

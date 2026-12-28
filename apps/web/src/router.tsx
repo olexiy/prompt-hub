@@ -28,9 +28,11 @@ export function useQueryParam(name: string): string {
   );
 }
 
-export function navigate(to: string): void {
+/** `replace`: the current page leaves no history entry (e.g. sign-in). */
+export function navigate(to: string, { replace = false } = {}): void {
   if (to === window.location.pathname + window.location.search) return;
-  window.history.pushState(null, "", to);
+  if (replace) window.history.replaceState(null, "", to);
+  else window.history.pushState(null, "", to);
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
   window.scrollTo(0, 0);
 }

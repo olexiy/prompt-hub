@@ -87,6 +87,11 @@ test("a public project is readable signed out: live version only, no owner tools
   // Private projects stay invisible, and so does this one once it is private again.
   await visitor.goto(`/${handle}/secret`);
   await expect(visitor.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  // They may be the visitor's own: signing in is offered and comes back here (#91).
+  await expect(visitor.getByRole("main").getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    `/?next=${encodeURIComponent(`/${handle}/secret`)}`,
+  );
   await page.getByRole("button", { name: "Make private" }).click();
   await expect(page.getByRole("button", { name: "Make public" })).toBeVisible();
   await visitor.goto(`/${handle}/pub/letter`);

@@ -64,6 +64,17 @@ export function PromptPage({
     isOwner ? `${api}/folders` : null,
   );
 
+  /** "Portraits / Night": the names along a folder path, slugs only until they are loaded. */
+  const folderName = (path: string[]) => {
+    const all = folders.state === "ok" ? folders.data.folders : [];
+    return path
+      .map((slug, i) => {
+        const key = path.slice(0, i + 1).join("/");
+        return all.find((f) => f.path.join("/") === key)?.name ?? slug;
+      })
+      .join(" / ");
+  };
+
   async function moveTo(to: string[]) {
     if (to.join("/") === detail.folder.join("/")) return;
     const from = detail.folder;
@@ -74,7 +85,7 @@ export function PromptPage({
       setError(err instanceof ApiError ? err.message : t("error.generic"));
       return;
     }
-    const name = to.length === 0 ? t("prompt.root") : to.join("/");
+    const name = to.length === 0 ? t("prompt.root") : folderName(to);
     showToast(t("toast.moved", { name }), async () => {
       await patch(`${api}/path/${pathIn(to)}`, { to: from });
       navigate(`/${handle}/${project}/${pathIn(from)}`);
@@ -160,6 +171,7 @@ export function PromptPage({
               </ActionMenu.Button>
               <ActionMenu.Overlay>
                 <ActionList selectionVariant="single">
+                  <ActionList.GroupHeading>{t("prompt.moveHint")}</ActionList.GroupHeading>
                   {[
                     { path: [] as string[], name: t("prompt.root") },
                     ...(folders.state === "ok" ? folders.data.folders : []),
@@ -169,7 +181,7 @@ export function PromptPage({
                       selected={f.path.join("/") === detail.folder.join("/")}
                       onSelect={() => void moveTo(f.path)}
                     >
-                      {f.path.length === 0 ? f.name : `${f.path.join("/")}/`}
+                      {f.path.length === 0 ? f.name : folderName(f.path)}
                     </ActionList.Item>
                   ))}
                 </ActionList>
@@ -207,11 +219,12 @@ export function PromptPage({
       {mode === "edit" && (
         <EditPrompt
           detail={detail}
-          apiItem={`${api}/path/${itemPath}`}
-          apiVersions={apiVersions}
-          onSaved={() => {
+          api={api}
+          urlPrefix={`${window.location.host}/${[handle, project, ...detail.folder].join("/")}`}
+          onSaved={(slug) => {
             setMode("view");
-            onChanged();
+            if (slug === detail.slug) onChanged();
+            else navigate(["", handle, project, ...detail.folder, slug].join("/"));
           }}
           onCancel={() => {
             setMode("view");
