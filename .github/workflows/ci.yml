@@ -52,8 +52,8 @@ jobs:
     permissions:
       contents: read
     env:
-      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:44322/postgres
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:44322/postgres
       # Google Chrome is preinstalled on the runner; no Playwright browser download.
       E2E_CHANNEL: chrome
     steps:

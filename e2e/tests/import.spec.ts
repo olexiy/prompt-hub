@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 import { expectFitsScreen } from "./layout";
 import { createUser, ownClientIp, type TestUser } from "./users";
 
@@ -45,15 +46,15 @@ test("import a prompt from .md (picker) and .txt (drop); other files are refused
     return me.handle;
   });
   await page.goto(`/${handle}/p`);
-  const picker = page.getByLabel("Choose a .md or .txt file");
+  const picker = page.getByLabel("Choose a .md, .txt, .png or .mp4 file");
 
   // Refused: wrong type, broken UTF-8.
   await picker.setInputFiles({
-    name: "photo.png",
-    mimeType: "image/png",
+    name: "notes.pdf",
+    mimeType: "application/pdf",
     buffer: Buffer.from([1]),
   });
-  await expect(page.getByText("“photo.png” is not a .md or .txt file.")).toBeVisible();
+  await expect(page.getByText("“notes.pdf” is not a .md, .txt, .png or .mp4 file.")).toBeVisible();
   await picker.setInputFiles({
     name: "latin1.txt",
     mimeType: "text/plain",
@@ -96,6 +97,62 @@ test("import a prompt from .md (picker) and .txt (drop); other files are refused
   await form.getByRole("button", { name: "Create prompt" }).click();
   await expect(page.getByRole("heading", { name: "Brief an Oma" })).toBeVisible();
   await expect(page.getByTestId("prompt-preview")).toHaveText("Liebe Oma, schöne Grüße!");
+
+  expect(errors).toEqual([]);
+});
+
+test("import a ComfyUI render: prompt and settings, read in the browser (#85)", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  page.on("pageerror", (err) => errors.push(err.message));
+
+  await page.goto("/");
+  await page.getByLabel("Email address").fill(user.email);
+  await page.getByLabel("Password").fill(user.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
+  const handle = await page.evaluate(async () => {
+    const me = (await (await fetch("/api/me")).json()) as { handle: string };
+    await fetch("/api/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ slug: "p", name: "P" }),
+    });
+    return me.handle;
+  });
+  await page.goto(`/${handle}/p`);
+  const picker = page.getByLabel("Choose a .md, .txt, .png or .mp4 file");
+
+  // A PNG in name only, then a real but empty one (signature and IEND).
+  await picker.setInputFiles({
+    name: "broken.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("<html>"),
+  });
+  await expect(page.getByText("The ComfyUI data of “broken.png” cannot be read")).toBeVisible();
+  await picker.setInputFiles({
+    name: "plain.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("89504e470d0a1a0a0000000049454e44ae426082", "hex"),
+  });
+  await expect(page.getByText("“plain.png” has no ComfyUI data.")).toBeVisible();
+
+  await picker.setInputFiles(fileURLToPath(new URL("../fixtures/comfy-h3.mp4", import.meta.url)));
+  const form = page.getByRole("form", { name: "Import a prompt" });
+  await expect(form.getByLabel(/^Title/)).toHaveValue("comfy-h3");
+  await expect(form.getByLabel(/^Prompt text/)).toHaveValue(/^integrated_multimodal_description/);
+  await expect(form.getByText(/^Meta fields: .*Checkpoint.*Seed/)).toBeVisible();
+  await expectFitsScreen(page);
+  await form.getByRole("button", { name: "Create prompt" }).click();
+  await expect(page).toHaveURL(new RegExp(`/${handle}/p/comfy-h3$`));
+  const meta = page.getByRole("region", { name: "Meta" });
+  await expect(meta).toContainText("minimax_h3_fl2va_pruned_int8_convrot.safetensors");
+  await expect(meta).toContainText("20261023");
+  await expectFitsScreen(page);
 
   expect(errors).toEqual([]);
 });

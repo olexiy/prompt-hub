@@ -88,8 +88,8 @@ export function suggestSlug(name: string): string {
       .replace(/ß/g, "ss")
       .replace(/[̀-ͯ]/g, "")
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
+      .replace(/^-|-$/g, "") // runs are already collapsed to one dash
       .slice(0, SLUG_MAX_LENGTH)
-      .replace(/-+$/, "")
+      .replace(/-$/, "")
   );
 }

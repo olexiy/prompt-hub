@@ -3,9 +3,11 @@
  * `{{variable}}` renderer.
  */
 
+export * from "./comfy";
 export * from "./diff";
 export * from "./errors";
 export * from "./id";
+export * from "./mediameta";
 export * from "./meta";
 export * from "./prefs";
 export * from "./promptfile";
