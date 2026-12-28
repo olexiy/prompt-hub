@@ -14,6 +14,7 @@ import { Settings } from "./pages/Settings";
 import { usePathname, useQueryParam } from "./router";
 import { Header, VisitorHeader } from "./shell/Header";
 import { StaleBanner } from "./shell/StaleBanner";
+import { Toaster } from "./shell/Toasts";
 
 type Session = { kind: "loading" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
 
@@ -41,6 +42,7 @@ function Frame({ locale, theme, children }: { locale: Locale; theme: Theme; chil
         <I18nProvider locale={locale}>
           <StaleBanner />
           {children}
+          <Toaster />
         </I18nProvider>
       </BaseStyles>
     </ThemeProvider>

@@ -1,6 +1,7 @@
 import { renderPrompt, tokenizePrompt, type PromptDetail } from "@prompt-hub/core";
 import {
   AlertIcon,
+  CheckIcon,
   CopyIcon,
   DuplicateIcon,
   FileDirectoryIcon,
@@ -18,9 +19,10 @@ import {
   TextInput,
   useConfirm,
 } from "@primer/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "../i18n";
-import { del, patch } from "../api";
+import { showToast } from "../shell/Toasts";
+import { ApiError, del, patch } from "../api";
 import { navigate } from "../router";
 import { useApi } from "../useApi";
 import { TagEditor, tagSearch } from "../shell/Tags";
@@ -49,6 +51,8 @@ export function PromptPage({
   const { t } = useI18n();
   const confirm = useConfirm();
   const [values, setValues] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const preview = useRef<HTMLPreElement>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [mode, setMode] = useState<"view" | "edit" | "history" | "duplicate">("view");
   const isOwner = detail.access === "owner";
@@ -61,8 +65,21 @@ export function PromptPage({
   );
 
   async function moveTo(to: string[]) {
-    await patch(`${api}/path/${itemPath}`, { to });
-    navigate(["", handle, project, ...to, detail.slug].join("/"));
+    if (to.join("/") === detail.folder.join("/")) return;
+    const from = detail.folder;
+    const pathIn = (folder: string[]) => [...folder, detail.slug].join("/");
+    try {
+      await patch(`${api}/path/${itemPath}`, { to });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("error.generic"));
+      return;
+    }
+    const name = to.length === 0 ? t("prompt.root") : to.join("/");
+    showToast(t("toast.moved", { name }), async () => {
+      await patch(`${api}/path/${pathIn(to)}`, { to: from });
+      navigate(`/${handle}/${project}/${pathIn(from)}`);
+    });
+    navigate(`/${handle}/${project}/${pathIn(to)}`);
   }
 
   async function remove() {
@@ -75,6 +92,7 @@ export function PromptPage({
     });
     if (!ok) return;
     await del(`${api}/path/${itemPath}`);
+    showToast(t("toast.deleted", { name: detail.title }));
     navigate(["", handle, project, ...detail.folder].join("/"));
   }
 
@@ -87,8 +105,13 @@ export function PromptPage({
     try {
       await navigator.clipboard.writeText(text);
       setCopyState("copied");
+      window.setTimeout(() => {
+        setCopyState((state) => (state === "copied" ? "idle" : state));
+      }, 2000);
     } catch {
       setCopyState("failed");
+      // The clipboard is blocked: select the text, so Ctrl+C is all that is left to do.
+      if (preview.current) window.getSelection()?.selectAllChildren(preview.current);
     }
   }
 
@@ -163,6 +186,11 @@ export function PromptPage({
           </>
         )}
       </div>
+      {error && (
+        <p className="ph-warn ph-m0" role="alert">
+          {error}
+        </p>
+      )}
       <TagEditor
         key={detail.tags.join(",")}
         tags={detail.tags}
@@ -211,7 +239,7 @@ export function PromptPage({
               <Label variant="success">{t("prompt.live")}</Label>
               {isOwner && <b>v{version.number}</b>}
             </div>
-            <pre className="ph-prompt-body" data-testid="prompt-preview">
+            <pre className="ph-prompt-body" ref={preview} data-testid="prompt-preview">
               {tokenizePrompt(version.body).map((s, i) => {
                 if ("text" in s) return s.text;
                 const value = values[s.variable] || defaults.get(s.variable);
@@ -276,8 +304,13 @@ export function PromptPage({
                     <AlertIcon /> {t("prompt.unfilled", { names: unfilled.join(", ") })}
                   </p>
                 )}
-                <Button type="submit" variant="primary" leadingVisual={CopyIcon} block>
-                  {t("prompt.copy")}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  leadingVisual={copyState === "copied" ? CheckIcon : CopyIcon}
+                  block
+                >
+                  {copyState === "copied" ? t("prompt.copiedShort") : t("prompt.copy")}
                 </Button>
                 <p className="ph-muted ph-small" aria-live="polite">
                   {copyState === "copied" && t("prompt.copied")}

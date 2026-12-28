@@ -45,7 +45,7 @@ test("language and theme switch, persist across reloads and sessions", async ({ 
   await page.getByLabel("Language").selectOption("ru");
   await page.getByLabel("Dark").check();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("Сохранено");
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Сохранено");
   await expect(page.getByRole("heading", { name: "Внешний вид" })).toBeVisible();
   expect(await colorMode(page)).toBe("dark");
   expect(await page.evaluate(() => document.documentElement.lang)).toBe("ru");

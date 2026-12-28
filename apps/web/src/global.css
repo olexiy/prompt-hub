@@ -596,3 +596,38 @@ button.ph-topic:hover,
   padding: 0;
   list-style: none;
 }
+
+/* Confirmations after an action (#90) */
+.ph-toasts {
+  position: fixed;
+  z-index: 50;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+}
+.ph-toast {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: min(480px, 100%);
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--overlay-bgColor);
+  color: var(--fgColor-default);
+  box-shadow: var(--shadow-floating-small);
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.ph-drop {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 24px 16px;
+  border: 1px dashed var(--borderColor-default);
+  border-radius: 6px;
+}
