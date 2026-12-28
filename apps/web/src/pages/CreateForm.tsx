@@ -1,12 +1,13 @@
-import { suggestSlug } from "@prompt-hub/core";
+import { suggestSlug, syncDefinitions, type VariableDef } from "@prompt-hub/core";
 import { Banner, Button, FormControl, Textarea, TextInput } from "@primer/react";
 import { useState } from "react";
 import { ApiError, post } from "../api";
 import { useI18n } from "../i18n";
+import { filledDefs, PlaceholderWarning, VariableDefs } from "./VariableDefs";
 
 /**
  * "New project" and "New prompt" form: name/title, URL slug suggested from it (editable), and a
- * description or the prompt text. The server validates again; its message is shown on failure.
+ * description or the prompt text with its variables (#88). The server validates again; its message is shown on failure.
  */
 export function CreateForm({
   kind,
@@ -29,6 +30,8 @@ export function CreateForm({
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [text, setText] = useState("");
+  const [defs, setDefs] = useState<VariableDef[]>([]);
+  const variables = kind === "prompt" ? syncDefinitions(text, defs) : [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const effectiveSlug = slugTouched ? slug : suggestSlug(name);
@@ -41,7 +44,7 @@ export function CreateForm({
         ? { slug: effectiveSlug, name, description: text }
         : kind === "folder"
           ? { slug: effectiveSlug, name }
-          : { slug: effectiveSlug, title: name, body: text };
+          : { slug: effectiveSlug, title: name, body: text, variables: filledDefs(variables) };
     const body = { ...extra, ...fields };
     try {
       await post(action, body);
@@ -111,6 +114,8 @@ export function CreateForm({
           {kind === "prompt" && <FormControl.Caption>{t("form.bodyHint")}</FormControl.Caption>}
         </FormControl>
       )}
+      {kind === "prompt" && <PlaceholderWarning body={text} />}
+      {variables.length > 0 && <VariableDefs defs={variables} onChange={setDefs} />}
       <div className="ph-row">
         <Button type="submit" variant="primary" loading={busy}>
           {t("form.create")}

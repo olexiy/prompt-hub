@@ -1,16 +1,9 @@
 import { syncDefinitions, type PromptDetail, type VariableDef } from "@prompt-hub/core";
-import {
-  Banner,
-  Button,
-  FormControl,
-  Heading,
-  Textarea,
-  TextInput,
-  useConfirm,
-} from "@primer/react";
+import { Banner, Button, FormControl, Textarea, TextInput, useConfirm } from "@primer/react";
 import { useState } from "react";
 import { ApiError, patch, post, put } from "../api";
 import { useI18n } from "../i18n";
+import { filledDefs, PlaceholderWarning, VariableDefs } from "./VariableDefs";
 
 /**
  * Edit mode of a prompt: title, text and variable defaults/descriptions. "Save" edits the current
@@ -61,11 +54,6 @@ export function EditPrompt({
     onCancel();
   }
 
-  function setDef(name: string, field: "default" | "description", value: string) {
-    const next = shown.map((d) => (d.name === name ? { ...d, [field]: value } : d));
-    setDefs(next);
-  }
-
   async function save(asNewVersion: boolean) {
     setBusy(asNewVersion ? "new" : "save");
     setError(null);
@@ -73,11 +61,7 @@ export function EditPrompt({
       if (title.trim() !== detail.title) await patch(apiItem, { title });
       const content = {
         body,
-        variables: shown.map((d) => ({
-          name: d.name,
-          ...(d.default ? { default: d.default } : {}),
-          ...(d.description ? { description: d.description } : {}),
-        })),
+        variables: filledDefs(shown),
       };
       // A new version only on request (even unchanged: a snapshot before experimenting).
       if (asNewVersion) await post(apiVersions, content);
@@ -125,6 +109,7 @@ export function EditPrompt({
           />
           <FormControl.Caption>{t("form.bodyHint")}</FormControl.Caption>
         </FormControl>
+        <PlaceholderWarning body={body} />
         <p className="ph-muted ph-small">
           {t("edit.saveHint", { n: String(detail.version.number) })}
         </p>
@@ -144,37 +129,7 @@ export function EditPrompt({
         </div>
       </div>
       <aside className="ph-box ph-form ph-pad">
-        <Heading as="h2" className="ph-h2">
-          {t("prompt.variables")}
-        </Heading>
-        {shown.length === 0 && <p className="ph-muted">{t("prompt.noVariables")}</p>}
-        {shown.map((d) => (
-          <fieldset key={d.name} className="ph-fieldset">
-            <legend className="ph-mono">{d.name}</legend>
-            <FormControl>
-              <FormControl.Label>{t("prompt.defaultLabel")}</FormControl.Label>
-              <TextInput
-                block
-                value={d.default ?? ""}
-                maxLength={10_000}
-                onChange={(e) => {
-                  setDef(d.name, "default", e.target.value);
-                }}
-              />
-            </FormControl>
-            <FormControl>
-              <FormControl.Label>{t("prompt.descriptionLabel")}</FormControl.Label>
-              <TextInput
-                block
-                value={d.description ?? ""}
-                maxLength={500}
-                onChange={(e) => {
-                  setDef(d.name, "description", e.target.value);
-                }}
-              />
-            </FormControl>
-          </fieldset>
-        ))}
+        <VariableDefs defs={shown} onChange={setDefs} />
       </aside>
     </form>
   );
