@@ -24,6 +24,21 @@ JSON over HTTPS on the same origin as the web app (`/api/*`). Session in `__Host
 | PUT    | `/api/projects/:handle/:project/versions/*`    | `{ body, variables? }` → 200: plain save, edits the current version in place                                                            | 400, 401, 404             |
 | DELETE | `/api/projects/:handle/:project/versions/*?n=` | delete one version (never the last) → 204                                                                                               | 400, 401, 404             |
 
+**API tokens (#84).** A script or agent sends `Authorization: Bearer phub_…` instead of a session; tokens are made in Settings → API tokens (`GET`/`POST /api/tokens`, `DELETE /api/tokens/:id`, session only; creating one needs the password). No `Origin` is needed. A token has an expiry of at most a year, optionally one project, and one or both scopes, which do not include each other:
+
+| Scope           | Allows                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `read`          | `GET` of `/api/projects`, a project, its folders, prompts and versions                   |
+| `write:prompts` | `POST …/prompts` (new prompt) and `POST …/versions/*` (new version); nothing is replaced |
+
+Everything else answers 403 `tokenNotAllowed`; another project 404; a wrong, revoked or expired token 401; more than 60 requests a minute 429. Example with the token in an environment variable:
+
+```bash
+curl -X POST "$HUB/api/projects/<handle>/<project>/prompts" -H "Authorization: Bearer $PROMPT_HUB_TOKEN" -H "Content-Type: application/json" -d '{"slug":"bus-stop","title":"Bus stop","body":"Shot of {{subject}}"}'
+```
+
+[`examples/push_prompt.py`](examples/push_prompt.py) does the same for a text file and adds a version when the prompt exists.
+
 **Authorisation.** Projects and prompts are scoped by the signed-in owner; anything else (other user's handle, missing or foreign project) is 404, indistinguishable from "does not exist". Public projects become readable by others in Phase 4. Each endpoint has an "other user → 404" test in `apps/api/test/projects.test.ts`.
 
 **Paths.** Items are addressed like the web URLs (`/path/shots/night/tram`); folders nest up to 7 levels plus the prompt. A folder and a prompt never share a slug in the same parent, so a path is unambiguous; a clash answers 409. Renaming a folder keeps its slug (and URL); deletes are final and cascade.

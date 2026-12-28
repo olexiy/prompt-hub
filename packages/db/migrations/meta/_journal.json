@@ -29,6 +29,13 @@
       "when": 1792836086829,
       "tag": "0003_tag_unicode_names",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798420257956,
+      "tag": "0004_api_tokens",
+      "breakpoints": true
     }
   ]
 }

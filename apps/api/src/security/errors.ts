@@ -23,6 +23,22 @@ export class ApiError extends HTTPException {
   }
 }
 
+/**
+ * What the log may know about an unexpected error. Drizzle appends the SQL parameters to its
+ * message, and those are prompt texts or a token hash: cut them off, and name the database's own
+ * error code, which Drizzle keeps in `cause`.
+ */
+function describeError(err: Error) {
+  const message = err.message.split("\nparams: ")[0] ?? "";
+  const cause = err.cause as { code?: unknown; name?: unknown } | undefined;
+  return {
+    name: err.name,
+    message,
+    stack: err.stack?.replace(err.message, () => message),
+    cause: cause?.code ?? cause?.name,
+  };
+}
+
 export const handleError: ErrorHandler = (err, c) => {
   const id = requestId(c);
   if (err instanceof HTTPException) {
@@ -35,9 +51,7 @@ export const handleError: ErrorHandler = (err, c) => {
     id,
     method: c.req.method,
     path: c.req.path,
-    name: err.name,
-    message: err.message,
-    stack: err.stack,
+    ...describeError(err),
   });
   return c.json({ ...errorBody("generic"), requestId: id }, 500);
 };

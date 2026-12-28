@@ -15,6 +15,8 @@ erDiagram
   project }o--o{ tag : project_tag
   prompt }o--o{ tag : prompt_tag
   app_user ||--o{ invite : creates
+  app_user ||--o{ api_token : creates
+  project |o--o{ api_token : "may limit"
 ```
 
 | Table                              | Purpose                              | Notes                                                                                                                                                                              |
@@ -26,6 +28,7 @@ erDiagram
 | `prompt_version`                   | immutable snapshot                   | `number` unique per prompt; `body`; `variables` JSONB `[{name,type,default,description,options}]`; `sections` JSONB (v1); `search` tsvector                                        |
 | `tag`, `project_tag`, `prompt_tag` | owner's tags on projects and prompts | tag names follow the slug rule                                                                                                                                                     |
 | `invite`                           | single-use invites (Phase 2)         | only a hash of the code                                                                                                                                                            |
+| `api_token`                        | personal API tokens (#84)            | SHA-256 of the token, scopes, optional project, expiry, last use                                                                                                                   |
 | `plan_limit`                       | limits per plan                      | seeded: FREE 25 projects / 250 prompts, PRO unlimited; enforced from v3                                                                                                            |
 
 ## Rules

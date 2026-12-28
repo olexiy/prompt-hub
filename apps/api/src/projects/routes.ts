@@ -136,6 +136,12 @@ export function toSummary(row: Omit<ProjectRow, "id">): ProjectSummary {
   };
 }
 
+/** Keeps a request by an API token inside the project the token is limited to (#84). */
+const withinToken = (c: Context<AppEnv>) => {
+  const only = c.get("tokenProject");
+  return only ? eq(project.id, only) : undefined;
+};
+
 /** The signed-in user's project named in the URL, or null (wrong handle, missing, not theirs). */
 export async function ownProject(c: Context<AppEnv>): Promise<ProjectRow | null> {
   const user = c.get("user");
@@ -144,7 +150,13 @@ export async function ownProject(c: Context<AppEnv>): Promise<ProjectRow | null>
     .get("db")
     .select(summaryColumns)
     .from(project)
-    .where(and(eq(project.ownerId, user.id), eq(project.slug, c.req.param("project") ?? "")));
+    .where(
+      and(
+        eq(project.ownerId, user.id),
+        eq(project.slug, c.req.param("project") ?? ""),
+        withinToken(c),
+      ),
+    );
   return row ?? null;
 }
 
@@ -415,6 +427,7 @@ export const projectRoutes = new Hono<AppEnv>()
       .where(
         and(
           eq(project.ownerId, c.get("user").id),
+          withinToken(c),
           archived ? isNotNull(project.archivedAt) : isNull(project.archivedAt),
           tagFilter === undefined
             ? undefined

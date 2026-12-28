@@ -589,3 +589,10 @@ button.ph-topic:hover,
     color: var(--fgColor-default);
   }
 }
+
+/* A box used as a list (#84) */
+.ph-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

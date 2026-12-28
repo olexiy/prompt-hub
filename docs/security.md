@@ -44,6 +44,7 @@ Status: **Done** (in place and tested) · **Partial** · **Planned** (issue name
 
 - **Rate limits are per IP and per Cloudflare location** (the binding is eventually consistent). Per-account protection against credential stuffing comes from Supabase Auth's own limits and Turnstile (Phase 2).
 - **`cf-connecting-ip` is trusted** because Cloudflare overwrites it at the edge; locally and in tests it is missing (key `unknown`) or set by the test.
+- **API tokens (#84)** are hashed, expire, can be limited to a project and only add content; routes are closed to them by default. They are not tied to the Supabase account: blocking or deleting a user there does not stop their tokens until the `app_user` row goes too (#94). A password reset does not revoke them either; the list in Settings does.
 - **Trusted Types** (`require-trusted-types-for 'script'`) are not enabled yet; check Primer compatibility before turning them on.
 - **`/security-review`** runs before every production deploy that touches auth, authorisation or input handling.
 - **No "change password" with the old one yet.** Signed-in users change it through "Forgot password"; a settings form with the current password comes with account settings.

@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { AppEnv } from "./app-env";
 import { requireUser, sameOrigin } from "./auth/middleware";
 import { authRoutes } from "./auth/routes";
+import { tokenRoutes } from "./auth/token-routes";
 import { projectRoutes, publicProjectRoutes, tagRoutes } from "./projects/routes";
 import { archiveRoutes } from "./projects/archive";
 import { searchRoutes } from "./projects/search";
@@ -31,6 +32,7 @@ app.use("*", limitWrites);
 app.get("/health", (c) => c.json({ status: "ok", app: APP_NAME } satisfies HealthResponse));
 
 app.route("/auth", authRoutes);
+app.route("/tokens", tokenRoutes);
 app.route("/projects", projectRoutes);
 app.route("/projects", archiveRoutes);
 app.route("/public/projects", publicProjectRoutes);

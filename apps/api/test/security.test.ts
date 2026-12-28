@@ -95,7 +95,22 @@ describe("error handling", () => {
       throw new Error("db password=hunter2 failed for user@example.test");
     })
     .post("/parse", async (c) => c.json(await parseJson(c, z.object({ n: z.number() }))))
+    .get("/query", () => {
+      const text =
+        "Failed query: insert into t values ($1)\nparams: my private prompt\n    at line two";
+      throw new Error(text, { cause: Object.assign(new Error("full"), { code: "53300" }) });
+    })
     .onError(handleError);
+
+  it("logs a failed query without its parameters, with the database's error code", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await app.request("/query");
+    const line = String(spy.mock.calls[0]?.[0]);
+    expect(line).not.toMatch(/private prompt|line two/);
+    expect(JSON.parse(line)).toMatchObject({ cause: "53300" });
+    expect(line).toContain("Failed query: insert into t");
+    spy.mockRestore();
+  });
 
   it("hides internals from the client and logs them redacted", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
