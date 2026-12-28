@@ -21,7 +21,7 @@
       // localConnectionString (local Supabase), CI overrides it with
       // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
       "id": "00000000000000000000000000000000",
-      "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+      "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:44322/postgres",
     },
   ],
   // Rate limits per client IP (src/security/rate-limit.ts). namespace_id is any number unique

@@ -22,10 +22,10 @@ function devVar(name: string): string | undefined {
   }
 }
 
-const SUPABASE = process.env.SUPABASE_URL ?? devVar("SUPABASE_URL") ?? "http://127.0.0.1:54321";
+const SUPABASE = process.env.SUPABASE_URL ?? devVar("SUPABASE_URL") ?? "http://127.0.0.1:44321";
 const SECRET = process.env.SUPABASE_SECRET_KEY ?? devVar("SUPABASE_SECRET_KEY") ?? "";
 const DATABASE_URL =
-  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:44322/postgres";
 const admin = { apikey: SECRET, authorization: `Bearer ${SECRET}` };
 
 /**
