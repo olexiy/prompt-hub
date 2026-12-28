@@ -48,7 +48,7 @@ test("meta fields: add, show as plain text, remove, reject a bad name (#52)", as
   await box.getByLabel("Field name").last().fill("Workflow");
   await box.getByLabel("Value of Workflow").fill("<b>h3_i2v_9s.json</b>");
   await expectFitsScreen(page);
-  await box.getByRole("button", { name: "Save" }).click();
+  await box.getByRole("button", { name: "Save", exact: true }).click();
 
   // Built-in first, then custom fields alphabetically; markup stays text.
   await expect(box.locator("dt")).toHaveText(["Description", "Model", "Workflow"]);
@@ -67,17 +67,17 @@ test("meta fields: add, show as plain text, remove, reject a bad name (#52)", as
   await box.getByRole("button", { name: "Add field" }).click();
   await box.getByLabel("Field name").last().fill("a/b");
   await box.getByLabel("Value of a/b").fill("x");
-  await box.getByRole("button", { name: "Save" }).click();
+  await box.getByRole("button", { name: "Save", exact: true }).click();
   await expect(box.getByText(/Field name “a\/b” is not allowed/).first()).toBeVisible();
   await box.getByRole("button", { name: "Remove field a/b" }).click();
-  await box.getByRole("button", { name: "Save" }).click();
+  await box.getByRole("button", { name: "Save", exact: true }).click();
   await expect(box.locator("dt")).toHaveText(["Description", "Workflow"]);
 
   // A duplicate name is caught before saving too.
   await box.getByRole("button", { name: "Edit meta fields" }).click();
   await box.getByRole("button", { name: "Add field" }).click();
   await box.getByLabel("Field name").last().fill("Workflow");
-  await box.getByRole("button", { name: "Save" }).click();
+  await box.getByRole("button", { name: "Save", exact: true }).click();
   await expect(box.getByText(/“Workflow” is used twice/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

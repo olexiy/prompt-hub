@@ -33,7 +33,7 @@ test("write, change and delete a note on a prompt (#106)", async ({ page }) => {
 
   await notes.getByRole("button", { name: "Edit note" }).click();
   await box.getByRole("textbox", { name: "Edit note" }).fill("Seed 43");
-  await box.getByRole("button", { name: "Save" }).click();
+  await box.getByRole("button", { name: "Save", exact: true }).click();
   await expect(notes).toContainText("Seed 43");
   await expect(notes).toContainText("edited");
   await page.reload();

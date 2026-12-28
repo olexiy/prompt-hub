@@ -53,10 +53,10 @@ test("tags: set on projects and prompts in any script, filter by chip and text (
   await page.getByRole("button", { name: "Settings" }).click();
   const settings = page.getByRole("form", { name: "Project settings" });
   await settings.getByLabel("Tags").fill("a/b");
-  await settings.getByRole("button", { name: "Save" }).click();
+  await settings.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Tag “a\/b” is not allowed/).first()).toBeVisible();
   await settings.getByLabel("Tags").fill("Video, MiniMax H3, Видео");
-  await settings.getByRole("button", { name: "Save" }).click();
+  await settings.getByRole("button", { name: "Save", exact: true }).click();
   const about = page.locator(".ph-about");
   await expect(about.getByRole("list").getByRole("link")).toHaveText([
     "minimax-h3",
@@ -68,7 +68,7 @@ test("tags: set on projects and prompts in any script, filter by chip and text (
   await page.goto(`/${handle}/clips/bus`);
   await page.getByRole("button", { name: "Add tags" }).click();
   await page.getByLabel("Tags, separated by commas").fill("9s, видео");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("list", { name: "Tags" }).getByText("видео")).toBeVisible();
   await expectFitsScreen(page);
 
