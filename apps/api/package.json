@@ -13,7 +13,7 @@
   "dependencies": {
     "@prompt-hub/core": "workspace:*",
     "@prompt-hub/db": "workspace:*",
-    "hono": "^4.13.26",
+    "hono": "^5.0.5",
     "jose": "^6.3.1",
     "zod": "^4.6.7"
   },
