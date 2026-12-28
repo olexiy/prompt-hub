@@ -3,6 +3,7 @@
  * and the web app (forms, typed responses). Limits mirror the database checks.
  */
 import { z } from "zod";
+import type { VersionLabel } from "./labels";
 import { metaSchema, type Meta } from "./meta";
 import { MAX_ITEM_DEPTH } from "./routes";
 import { tagsSchema } from "./tags";
@@ -140,9 +141,11 @@ export interface VersionSummary {
   message: string;
   createdAt: string;
   current: boolean;
+  /** The owner's marks (#102); part of the history only, which visitors never get. */
+  labels: VersionLabel[];
 }
 
-export interface VersionDetail extends Omit<VersionSummary, "current"> {
+export interface VersionDetail extends Omit<VersionSummary, "current" | "labels"> {
   body: string;
   variables: VariableDef[];
   /** Named parts whose texts make up `body` (#99); null for a single text. */

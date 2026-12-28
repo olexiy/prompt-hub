@@ -1,12 +1,18 @@
-import { restoredFrom, type VersionDetail, type VersionSummary } from "@prompt-hub/core";
+import {
+  restoredFrom,
+  type VersionDetail,
+  type VersionLabel,
+  type VersionSummary,
+} from "@prompt-hub/core";
 import { HistoryIcon } from "@primer/octicons-react";
 import { Button, Label, Spinner, useConfirm } from "@primer/react";
 import { useState } from "react";
-import { ApiError, del, get, post } from "../api";
+import { ApiError, del, get, patch, post } from "../api";
 import { useI18n } from "../i18n";
 import { showToast } from "../shell/Toasts";
 import { useApi } from "../useApi";
 import { DiffView } from "./DiffView";
+import { labelsInUse, VersionLabels } from "./VersionLabels";
 
 /**
  * Version history of a prompt (mockup: history): newest first, the live one marked; view an old
@@ -30,6 +36,8 @@ export function History({
     key: string;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Name of the label the list is filtered by. */
+  const [filter, setFilter] = useState<string | null>(null);
   const when = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
   const label = (message: string) => {
@@ -45,6 +53,17 @@ export function History({
       setDiff(null);
       reload();
       onChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("error.generic"));
+    }
+  }
+
+  /** Labels change neither the text nor the live version, so an open diff or view may stay. */
+  async function saveLabels(n: number, labels: VersionLabel[]) {
+    setError(null);
+    try {
+      await patch(`${apiVersions}?n=${String(n)}`, { labels });
+      reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("error.generic"));
     }
@@ -104,19 +123,48 @@ export function History({
   }
   if (loaded.state !== "ok") return <p className="ph-muted">{t("error.load")}</p>;
 
+  const known = labelsInUse(loaded.data.versions);
+  // A filter whose last label is gone no longer filters.
+  const active = known.some((l) => l.name === filter) ? filter : null;
+  const versions = loaded.data.versions.filter(
+    (v) => active === null || v.labels.some((l) => l.name === active),
+  );
+
   return (
     <div className="ph-stack">
       <p className="ph-muted ph-small">
         <HistoryIcon /> {t("history.onlyYou")}
       </p>
       {error && <p className="ph-warn">{error}</p>}
+      {known.length > 0 && (
+        <div className="ph-labels" role="group" aria-label={t("labels.filter")}>
+          {known.map((l) => (
+            <button
+              key={l.name}
+              type="button"
+              className="ph-topic"
+              aria-pressed={l.name === active}
+              onClick={() => {
+                setFilter(l.name === active ? null : l.name);
+              }}
+            >
+              {l.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="ph-box">
-        {loaded.data.versions.map((v) => (
-          <div className="ph-box-row ph-commit" key={v.number}>
+        {versions.map((v) => (
+          <div className="ph-box-row ph-commit" key={v.number} data-testid="version">
             <div className="ph-main-col">
               <b>v{v.number}</b>
               {v.message && <> · {label(v.message)}</>}
               <div className="ph-muted ph-small ph-date">{when.format(new Date(v.createdAt))}</div>
+              <VersionLabels
+                version={v}
+                known={known}
+                onChange={(labels) => void saveLabels(v.number, labels)}
+              />
             </div>
             <span>{v.current && <Label variant="success">{t("prompt.live")}</Label>}</span>
             <span className="ph-row">

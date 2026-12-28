@@ -8,6 +8,7 @@ export * from "./diff";
 export * from "./errors";
 export * from "./id";
 export * from "./mediameta";
+export * from "./labels";
 export * from "./meta";
 export * from "./prefs";
 export * from "./promptfile";

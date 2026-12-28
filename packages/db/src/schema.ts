@@ -174,6 +174,16 @@ export const promptVersion = pgTable(
     body: text("body").notNull(),
     /** Named parts in order (#99), whose texts make up `body`; null for a single text. */
     sections: jsonb("sections").$type<{ name: string; body: string }[]>(),
+    /** The owner's marks (feature 6, #102); rules in `packages/core/src/labels.ts`. */
+    labels: jsonb("labels")
+      .$type<
+        {
+          name: string;
+          color: "accent" | "done" | "attention" | "severe" | "danger" | "sponsors";
+        }[]
+      >()
+      .notNull()
+      .default([]),
     variables: jsonb("variables").$type<VariableDef[]>().notNull().default([]),
     message: text("message").notNull().default(""),
     createdBy: uuid("created_by").references(() => appUser.id, { onDelete: "set null" }),

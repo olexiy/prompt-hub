@@ -747,3 +747,18 @@ button.ph-topic:hover,
 .ph-min0 {
   min-width: 0;
 }
+
+/* Version labels (#102) */
+.ph-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.ph-label-form {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 8px;
+  align-items: flex-end;
+}
