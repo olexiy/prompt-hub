@@ -61,7 +61,7 @@ test("an unsaved edit survives a reload and is cleared by saving (#103)", async 
   expect(await drafts()).toBe(1);
   await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Sign in" })).toBeVisible();
   expect(await drafts()).toBe(0);
 
   expect(errors).toEqual([]);
