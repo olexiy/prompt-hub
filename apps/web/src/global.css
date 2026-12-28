@@ -595,6 +595,8 @@ button.ph-topic:hover,
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
 /* Confirmations after an action (#90) */
 .ph-toasts {
   position: fixed;
