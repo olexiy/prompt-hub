@@ -1,4 +1,10 @@
-import { diffHunks, type DiffLine, type VersionDetail, type WordPart } from "@prompt-hub/core";
+import {
+  diffHunks,
+  sectionChanges,
+  type DiffLine,
+  type VersionDetail,
+  type WordPart,
+} from "@prompt-hub/core";
 import { DiffIcon } from "@primer/octicons-react";
 import { Fragment } from "react";
 import { useI18n } from "../i18n";
@@ -53,6 +59,7 @@ export function DiffView({ from, to }: { from: VersionDetail; to: VersionDetail 
   const after = new Map(to.variables.map((v) => [v.name, v]));
   const added = [...after.keys()].filter((n) => !before.has(n));
   const removed = [...before.keys()].filter((n) => !after.has(n));
+  const sections = sectionChanges(from.sections, to.sections);
   const changedDefaults = [...after.values()].filter(
     (v) => before.has(v.name) && (before.get(v.name)?.default ?? "") !== (v.default ?? ""),
   );
@@ -90,8 +97,19 @@ export function DiffView({ from, to }: { from: VersionDetail; to: VersionDetail 
           </table>
         </div>
       )}
-      {(added.length > 0 || removed.length > 0 || changedDefaults.length > 0) && (
+      {[added, removed, changedDefaults, sections.added, sections.removed, sections.renamed].some(
+        (list) => list.length > 0,
+      ) && (
         <ul className="ph-diff-vars ph-small">
+          {sections.added.map((name) => (
+            <li key={`sa-${name}`}>{t("diff.sectionAdded", { name })}</li>
+          ))}
+          {sections.removed.map((name) => (
+            <li key={`sr-${name}`}>{t("diff.sectionRemoved", { name })}</li>
+          ))}
+          {sections.renamed.map((r) => (
+            <li key={`sn-${r.to}`}>{t("diff.sectionRenamed", r)}</li>
+          ))}
           {added.map((n) => (
             <li key={`a-${n}`}>{t("diff.varAdded", { name: n })}</li>
           ))}

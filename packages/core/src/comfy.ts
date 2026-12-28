@@ -377,6 +377,7 @@ export async function readComfyFile(name: string, source: ByteSource): Promise<C
       body: clean(body.replace(/\r\n?/g, "\n")),
       tags: [],
       variables: [],
+      sections: null,
       meta: Object.fromEntries(Object.entries(meta).map(([k, v]) => [k, clean(v)])),
     },
   };

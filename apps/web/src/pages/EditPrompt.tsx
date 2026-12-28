@@ -1,9 +1,10 @@
 import { syncDefinitions, type PromptDetail, type VariableDef } from "@prompt-hub/core";
-import { Banner, Button, FormControl, Textarea, TextInput, useConfirm } from "@primer/react";
+import { Banner, Button, FormControl, TextInput, useConfirm } from "@primer/react";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, patch, post, put } from "../api";
 import { clearDraft, writeDraft, type Draft } from "../drafts";
 import { useI18n } from "../i18n";
+import { SectionsEditor, type PromptText } from "./SectionsEditor";
 import { filledDefs, PlaceholderWarning, VariableDefs } from "./VariableDefs";
 import { showToast } from "../shell/Toasts";
 
@@ -37,7 +38,12 @@ export function EditPrompt({
   const [slug, setSlug] = useState(draft?.slug ?? detail.slug);
   // What the server has: it is ahead of `detail` when a later step of a save failed.
   const [savedSlug, setSavedSlug] = useState(detail.slug);
-  const [body, setBody] = useState(draft?.body ?? detail.version.body);
+  const [text, setText] = useState<PromptText>(
+    draft
+      ? { body: draft.body, sections: draft.sections ?? null }
+      : { body: detail.version.body, sections: detail.version.sections },
+  );
+  const { body, sections } = text;
   const [defs, setDefs] = useState<VariableDef[]>(draft?.variables ?? detail.version.variables);
   const [busy, setBusy] = useState<"save" | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +52,7 @@ export function EditPrompt({
   const confirm = useConfirm();
   const changed =
     body !== detail.version.body ||
+    JSON.stringify(sections) !== JSON.stringify(detail.version.sections) ||
     JSON.stringify(shown) !== JSON.stringify(detail.version.variables);
   const dirty = changed || title !== detail.title || slug !== savedSlug;
 
@@ -56,13 +63,20 @@ export function EditPrompt({
   useEffect(() => {
     if (done.current) return;
     if (dirty) {
-      writeDraft(draftKey, { title, slug, body, variables: defs, base: detail.updatedAt });
+      writeDraft(draftKey, {
+        title,
+        slug,
+        body,
+        sections,
+        variables: defs,
+        base: detail.updatedAt,
+      });
       stored.current = true;
     } else if (stored.current) {
       clearDraft(draftKey);
       stored.current = false;
     }
-  }, [dirty, draftKey, title, slug, body, defs, detail.updatedAt]);
+  }, [dirty, draftKey, title, slug, body, sections, defs, detail.updatedAt]);
 
   /** The edit is over: saved, or thrown away on purpose. */
   function finish() {
@@ -103,6 +117,7 @@ export function EditPrompt({
       const apiVersions = at("versions", slug);
       const content = {
         body,
+        sections,
         variables: filledDefs(shown),
       };
       // A new version only on request (even unchanged: a snapshot before experimenting).
@@ -156,19 +171,7 @@ export function EditPrompt({
             {slug !== detail.slug && ` ${t("edit.slugChanges")}`}
           </FormControl.Caption>
         </FormControl>
-        <FormControl>
-          <FormControl.Label>{t("form.body")}</FormControl.Label>
-          <Textarea
-            block
-            className="ph-mono"
-            rows={14}
-            value={body}
-            onChange={(e) => {
-              setBody(e.target.value);
-            }}
-          />
-          <FormControl.Caption>{t("form.bodyHint")}</FormControl.Caption>
-        </FormControl>
+        <SectionsEditor value={text} onChange={setText} rows={14} />
         <PlaceholderWarning body={body} />
         <p className="ph-muted ph-small">
           {t("edit.saveHint", { n: String(detail.version.number) })}

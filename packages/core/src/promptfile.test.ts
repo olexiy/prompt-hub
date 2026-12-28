@@ -54,6 +54,7 @@ describe("prompt files", () => {
     expect(ok("a.md", text)).toEqual({
       title: "It's a shot",
       body: "Body {{age}}",
+      sections: null,
       tags: ["video", "minimax-h3"],
       variables: [{ name: "age", default: "25" }],
       meta: { description: "Static medium shot", Model: "MiniMax H3" },
@@ -82,6 +83,7 @@ describe("prompt files", () => {
     const file: PromptFile = {
       title: 'Quote "this": a title',
       body: "---\nNot front matter: {{x}}",
+      sections: null,
       tags: ["видео", "9s"],
       variables: [{ name: "x", default: "y", description: "d" }],
       meta: { note: "line 1\nline 2", title: "custom key named title" },

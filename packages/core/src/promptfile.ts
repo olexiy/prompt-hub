@@ -5,10 +5,12 @@
  * Front matter is a small YAML subset, enough for hand-written files and for our own export:
  * `key: value` lines, where a value is plain text, a "double-quoted" string or a JSON array or
  * object (`tags: ["video", "h3"]`), plus block lists (`tags:` then `- video` lines). Known keys
- * are `title`, `tags`, `variables` and `meta` (a JSON object); any other key with a text value
+ * are `title`, `tags`, `variables`, `sections` (names, each with a marker line in the text, #99)
+ * and `meta` (a JSON object); any other key with a text value
  * becomes a meta field, so `description: …` or `Model: …` work as written.
  */
 import type { Meta } from "./meta";
+import { joinSections, markSections, splitSections, type PromptSection } from "./sections";
 import type { VariableDef } from "./variables";
 
 export const PROMPT_FILE_EXTENSIONS = [".md", ".markdown", ".txt"] as const;
@@ -18,6 +20,8 @@ export const MAX_PROMPT_FILE_BYTES = 256 * 1024;
 export interface PromptFile {
   title: string;
   body: string;
+  /** Named parts of the body (#99), or null. */
+  sections: PromptSection[] | null;
   tags: string[];
   variables: VariableDef[];
   meta: Meta;
@@ -163,12 +167,16 @@ export function parsePromptFile(name: string, text: string): PromptFileResult {
       )
     : [];
 
+  // Leading blank lines and trailing whitespace are file layout, not prompt text.
+  body = body.replace(/^\n+/, "").trimEnd();
+  const sections = splitSections(body, asStringList(fields.get("sections")));
+
   return {
     ok: true,
     file: {
       title: title.trim(),
-      // Leading blank lines and trailing whitespace are file layout, not prompt text.
-      body: body.replace(/^\n+/, "").trimEnd(),
+      body: sections ? joinSections(sections) : body,
+      sections,
       tags: asStringList(fields.get("tags")),
       variables,
       meta,
@@ -182,6 +190,7 @@ export function serializePromptFile(file: PromptFile): string {
   if (file.tags.length > 0) lines.push(`tags: ${JSON.stringify(file.tags)}`);
   if (file.variables.length > 0) lines.push(`variables: ${JSON.stringify(file.variables)}`);
   if (Object.keys(file.meta).length > 0) lines.push(`meta: ${JSON.stringify(file.meta)}`);
+  if (file.sections) lines.push(`sections: ${JSON.stringify(file.sections.map((s) => s.name))}`);
   lines.push("---", "");
-  return `${lines.join("\n")}${file.body}\n`;
+  return `${lines.join("\n")}${file.sections ? markSections(file.sections) : file.body}\n`;
 }

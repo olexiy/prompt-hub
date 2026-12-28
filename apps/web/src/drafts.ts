@@ -3,7 +3,7 @@
  * the reload for a new app version. One draft per prompt; cleared when saved or discarded, and
  * all of them on sign-out, so that a shared computer keeps no private text.
  */
-import type { VariableDef } from "@prompt-hub/core";
+import type { PromptSection, VariableDef } from "@prompt-hub/core";
 
 const PREFIX = "ph:draft:";
 
@@ -11,6 +11,8 @@ export interface Draft {
   title: string;
   slug: string;
   body: string;
+  /** Missing in drafts from before sections existed (#99). */
+  sections?: PromptSection[] | null;
   variables: VariableDef[];
   /** `updatedAt` of the prompt the edit started from: tells whether it has changed since. */
   base: string;
@@ -32,7 +34,8 @@ const isDraft = (value: unknown): value is Draft => {
     typeof d === "object" &&
     d !== null &&
     [d.title, d.slug, d.body, d.base, d.savedAt].every((v) => typeof v === "string") &&
-    Array.isArray(d.variables)
+    Array.isArray(d.variables) &&
+    (d.sections === undefined || d.sections === null || Array.isArray(d.sections))
   );
 };
 

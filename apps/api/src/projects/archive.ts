@@ -71,6 +71,7 @@ async function loadBundle(db: Db, projectId: string): Promise<ProjectBundle | nu
       meta: prompt.meta,
       tags: tagsOf("prompt", `"prompt"."id"`),
       body: promptVersion.body,
+      sections: promptVersion.sections,
       variables: promptVersion.variables,
     })
     .from(prompt)
@@ -114,6 +115,7 @@ async function loadBundle(db: Db, projectId: string): Promise<ProjectBundle | nu
       slug: p.slug,
       title: p.title,
       body: p.body,
+      sections: p.sections,
       variables: cleanDefs(p.variables),
       tags: p.tags,
       meta: p.meta,
@@ -161,6 +163,7 @@ async function createFromBundle(tx: Tx, ownerId: string, b: ProjectBundle) {
     promptId: promptRows[i]?.id ?? "",
     number: 1,
     body: p.body,
+    sections: p.sections,
     variables: cleanDefs(syncDefinitions(p.body, p.variables)),
     message: "Imported",
     createdBy: ownerId,

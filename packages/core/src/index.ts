@@ -17,6 +17,7 @@ export * from "./notes";
 export * from "./routes";
 export * from "./search";
 export * from "./variables";
+export * from "./sections";
 export * from "./slug";
 export * from "./tags";
 export * from "./tokens";
