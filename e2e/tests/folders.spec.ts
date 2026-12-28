@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectFitsScreen } from "./layout";
+import { panelsLoaded } from "./session";
 import { createUser, ownClientIp, type TestUser } from "./users";
 
 let user: TestUser;
@@ -45,12 +46,14 @@ test("folders: create, put a prompt inside, move it out, delete", async ({ page 
   await expectFitsScreen(page);
 
   // Move to the project root.
+  await panelsLoaded(page, "night-shots/tram-stop", ["notes", "values"]);
   await page.getByRole("button", { name: "Move" }).click();
   await page.getByRole("menuitemradio", { name: "Project root" }).click();
   await expect(page).toHaveURL(/\/comfy-h3\/tram-stop$/);
   await expect(page.getByRole("heading", { name: "Tram stop" })).toBeVisible();
 
   // Delete the prompt (confirmed), then the empty folder.
+  await panelsLoaded(page, "tram-stop", ["notes", "values"]);
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/comfy-h3$/);
