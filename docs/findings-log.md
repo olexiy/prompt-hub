@@ -2,6 +2,13 @@
 
 Observations that are not decisions: measurements, surprises, things that did not work. Newest first, dated.
 
+## 2026-12-28 — The daily scan stayed red for two months, and it blocked Dependabot too (#109)
+
+- The `audit` job (`pnpm audit --prod`) failed on **hono 4.13.13**, our only affected runtime dependency (mount/wildcard middleware bypass, `csrf()`, form validator, `css` helper, Lambda adapter). OSV also flagged dev tooling: vite, ws, cross-spawn, minimatch, semver.
+- Every Dependabot PR ran the same audit against the same old hono, so #116 and #118 were red although their own changes were fine. Dependabot did not raise hono in its group; fix the advisory first, then look at its PRs.
+- `packageManager` and the root devDependency `pnpm` must be the same version: Dependabot raises only the second, and nested `pnpm` calls then stop with `ERR_PNPM_BAD_PM_VERSION` under corepack.
+- `docker` could not publish port 54322: Windows had reserved 54255-54354 (`netsh interface ipv4 show excludedportrange protocol=tcp`). The range changes with every boot.
+
 ## 2026-10-25 — UX review and local stack notes (#38)
 
 - **Docker Desktop would not start** after `wsl --shutdown`: "rename …/sailor-ingest.sock …sock.stale: The file cannot be accessed by the system". The AF_UNIX socket files left behind cannot be deleted, only their folders renamed. Fix: stop Docker processes, `wsl --shutdown`, rename `%LOCALAPPDATA%\Docker\run` and `%LOCALAPPDATA%\docker-secrets-engine`, recreate them empty, start Docker. Never "Reset to factory defaults".
