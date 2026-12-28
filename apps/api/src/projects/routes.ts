@@ -341,10 +341,10 @@ const crumbsOf = (proj: ProjectRow, item: NonNullable<Awaited<ReturnType<typeof 
     : [proj.name, ...item.parentNames, item.row.title];
 
 /** Marks the project as changed; takes the db or a transaction. */
-/** The prompt a `/versions/<path>` URL names, or null (also for folders). */
-async function versionedPrompt(c: Context<AppEnv>) {
+/** The user's own prompt that a `/versions/<path>` or `/notes/<path>` URL names, or null. */
+export async function ownPrompt(c: Context<AppEnv>, marker: "/versions" | "/notes") {
   const proj = await ownProject(c);
-  const path = pathSegments(c, "/versions");
+  const path = pathSegments(c, marker);
   if (!proj || !path || path.length === 0) return null;
   const item = await resolve(c, proj, path);
   return item?.kind === "prompt" ? { proj, item } : null;
@@ -795,7 +795,7 @@ export const projectRoutes = new Hono<AppEnv>()
   })
   .get("/:handle/:project/versions/*", async (c) => {
     // `?n=` reads one version; otherwise the history, newest first.
-    const found = await versionedPrompt(c);
+    const found = await ownPrompt(c, "/versions");
     if (!found) return notFound(c);
     const db = c.get("db");
     const n = c.req.query("n");
@@ -838,7 +838,7 @@ export const projectRoutes = new Hono<AppEnv>()
   })
   .post("/:handle/:project/versions/*", async (c) => {
     // A new current version: the edited state, or an old version restored as the newest.
-    const found = await versionedPrompt(c);
+    const found = await ownPrompt(c, "/versions");
     if (!found) return notFound(c);
     const input = await parseJson(c, versionCreateSchema, "checkPromptText");
     const db = c.get("db");
@@ -902,7 +902,7 @@ export const projectRoutes = new Hono<AppEnv>()
   })
   .put("/:handle/:project/versions/*", async (c) => {
     // A plain save: the current version is edited in place, its number and the count stay.
-    const found = await versionedPrompt(c);
+    const found = await ownPrompt(c, "/versions");
     if (!found) return notFound(c);
     const input = await parseJson(c, versionContentSchema, "checkPromptText");
     const db = c.get("db");
@@ -926,7 +926,7 @@ export const projectRoutes = new Hono<AppEnv>()
   })
   .delete("/:handle/:project/versions/*", async (c) => {
     // Deletes one version for good (feature 73); the last remaining version cannot go.
-    const found = await versionedPrompt(c);
+    const found = await ownPrompt(c, "/versions");
     if (!found) return notFound(c);
     const number = Number(c.req.query("n"));
     if (!Number.isInteger(number) || number < 1) return notFound(c);

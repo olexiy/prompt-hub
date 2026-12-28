@@ -693,3 +693,19 @@ button.ph-topic:hover,
 .ph-keys .ph-kbd {
   display: inline-block;
 }
+
+/* Notes on a prompt (#106) */
+.ph-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ph-notes li {
+  padding: 8px 16px;
+  border-top: 1px solid var(--borderColor-muted);
+}
+.ph-note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

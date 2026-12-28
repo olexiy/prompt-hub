@@ -302,6 +302,27 @@ export const promptUse = pgTable(
   ],
 );
 
+/** The owner's private notes on a prompt (feature 25, #106); no public route reads them. */
+export const promptNote = pgTable(
+  "prompt_note",
+  {
+    id: id(),
+    promptId: uuid("prompt_id")
+      .notNull()
+      .references(() => prompt.id, { onDelete: "cascade" }),
+    /** The version the note is about; the note outlives it. */
+    versionId: uuid("version_id").references(() => promptVersion.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("prompt_note_prompt_idx").on(t.promptId),
+    index("prompt_note_version_idx").on(t.versionId),
+    check("prompt_note_text_length", sql`length(${t.text}) between 1 and 1500`),
+  ],
+);
+
 /** Limits per plan (feature 76); null means unlimited. Enforced from v3. */
 export const planLimit = pgTable(
   "plan_limit",

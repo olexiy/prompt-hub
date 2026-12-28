@@ -51,6 +51,7 @@ const bundle: ProjectBundle = {
       variables: [],
       tags: [],
       meta: {},
+      notes: [],
     },
     {
       folder: ["shots", "rain"],
@@ -60,6 +61,10 @@ const bundle: ProjectBundle = {
       variables: [{ name: "время", default: "ночь" }],
       tags: ["h3", "видео"],
       meta: { note: "secret", Model: "H3" },
+      notes: [
+        { text: "Seed 42 ist gut", version: 3, createdAt: "2026-12-01T10:00:00.000Z" },
+        { text: "дождь\nслишком сильный", version: null, createdAt: "2026-12-02T10:00:00.000Z" },
+      ],
     },
   ],
 };
@@ -69,6 +74,18 @@ describe("project zip", () => {
     const bytes = await collect(projectZipStream(bundle));
     const read = readProjectZip(bytes, "whatever.zip");
     expect(read).toEqual({ ok: true, bundle, skipped: [] });
+  });
+
+  it("rejects a broken notes file and lists one without its prompt as skipped (#106)", () => {
+    const note = { text: "x", createdAt: "yesterday" };
+    const files = { "p/a.md": "Text", "p/a.notes.json": JSON.stringify({ notes: [note] }) };
+    expect(readProjectZip(zip(files), "p.zip")).toEqual({
+      ok: false,
+      error: "badFile",
+      detail: "a.notes.json",
+    });
+    const orphan = readProjectZip(zip({ "p/a.md": "T", "p/b.notes.json": "{}" }), "p.zip");
+    expect(orphan).toMatchObject({ ok: true, skipped: ["b.notes.json"] });
   });
 
   it("imports a plain zipped folder of text files, naming things from paths", () => {

@@ -8,6 +8,7 @@
  */
 import {
   errorBody,
+  type BundleNote,
   type ProjectBundle,
   projectBundleSchema,
   projectZipStream,
@@ -22,6 +23,7 @@ import {
   project,
   projectTag,
   prompt,
+  promptNote,
   promptTag,
   promptVersion,
   sql,
@@ -62,6 +64,7 @@ async function loadBundle(db: Db, projectId: string): Promise<ProjectBundle | nu
     >`(select coalesce(jsonb_agg(t."name" order by t."name"), '[]'::jsonb) from ${sql.raw(`"${link}_tag"`)} lt join "tag" t on t."id" = lt."tag_id" where lt.${sql.raw(`"${link}_id"`)} = ${sql.raw(id)})`;
   const prompts = await db
     .select({
+      id: prompt.id,
       folderId: prompt.folderId,
       slug: prompt.slug,
       title: prompt.title,
@@ -74,6 +77,24 @@ async function loadBundle(db: Db, projectId: string): Promise<ProjectBundle | nu
     .innerJoin(promptVersion, eq(promptVersion.id, prompt.currentVersionId))
     .where(eq(prompt.projectId, projectId))
     .orderBy(asc(prompt.slug));
+  const notes = await db
+    .select({
+      promptId: promptNote.promptId,
+      text: promptNote.text,
+      version: promptVersion.number,
+      createdAt: promptNote.createdAt,
+    })
+    .from(promptNote)
+    .innerJoin(prompt, eq(prompt.id, promptNote.promptId))
+    .leftJoin(promptVersion, eq(promptVersion.id, promptNote.versionId))
+    .where(eq(prompt.projectId, projectId))
+    .orderBy(asc(promptNote.createdAt), asc(promptNote.id));
+  const notesOf = new Map<string, BundleNote[]>();
+  for (const { promptId, text, version, createdAt } of notes) {
+    const list = notesOf.get(promptId) ?? [];
+    list.push({ text, version, createdAt: createdAt.toISOString() });
+    notesOf.set(promptId, list);
+  }
   const [projectTags] = await db
     .select({ tags: tagsOf("project", `"project"."id"`) })
     .from(project)
@@ -96,6 +117,7 @@ async function loadBundle(db: Db, projectId: string): Promise<ProjectBundle | nu
       variables: cleanDefs(p.variables),
       tags: p.tags,
       meta: p.meta,
+      notes: notesOf.get(p.id) ?? [],
     })),
   };
 }
@@ -147,6 +169,16 @@ async function createFromBundle(tx: Tx, ownerId: string, b: ProjectBundle) {
   await tx.execute(
     sql`update "prompt" set "current_version_id" = v."id" from "prompt_version" v where v."prompt_id" = "prompt"."id" and "prompt"."project_id" = ${projectId}`,
   );
+
+  const noteRows = b.prompts.flatMap((p, i) =>
+    p.notes.map((n) => ({
+      promptId: promptRows[i]?.id ?? "",
+      text: n.text,
+      createdAt: new Date(n.createdAt),
+      updatedAt: new Date(n.createdAt),
+    })),
+  );
+  await insertChunked(noteRows, (rows) => tx.insert(promptNote).values(rows));
 
   const names = [...new Set([...b.tags, ...b.prompts.flatMap((p) => p.tags)])];
   if (names.length > 0) {

@@ -35,6 +35,7 @@ import { DuplicatePrompt } from "./DuplicatePrompt";
 import { EditPrompt } from "./EditPrompt";
 import { History } from "./History";
 import { MetaBox } from "./MetaBox";
+import { NotesBox } from "./NotesBox";
 
 /**
  * `/{handle}/{project}/{prompt}` (mockup: prompt): the body with variables filled in as you
@@ -413,6 +414,7 @@ export function PromptPage({
               apiItem={isOwner ? `${api}/path/${itemPath}` : null}
               onSaved={onChanged}
             />
+            {isOwner && <NotesBox detail={detail} apiNotes={`${api}/notes/${itemPath}`} />}
           </aside>
         </div>
       )}

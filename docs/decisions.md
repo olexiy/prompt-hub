@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Notes: own table, owner routes only, a file next to the prompt in the zip (#106)
+
+`prompt_note` holds up to 50 plain-text notes of 1500 characters per prompt, each optionally about a version. Only `/notes/*` routes behind `ownPrompt` read the table; the public view and API tokens do not. In a project archive they are `<prompt>.notes.json`; an import keeps texts and dates but not the version numbers, because a copy starts at v1. The meta field `note` stays as it is. _Why:_ a separate table cannot leak through the public prompt answer by a forgotten filter; the limits keep a notes file under the 256 KB the importer allows. Alternatives: notes inside the front matter (no dates or versions), one long note (exists already as the meta field).
+
 ## 2026-12-28 — Favourites and last copy in their own table (#104)
 
 `prompt_use` holds one row per user and prompt: starred since, last copied at. Only the owner can mark a prompt for now. The dashboard sidebar shows favourites and the first ten prompts by edit, copy or title; it replaces the second project list. _Why:_ a column on `prompt` would make a star look like an edit and could not hold other people's stars later (public prompts, Phase 4). Filtering by type waits for templates (#100), which are the first to set it. Alternative: stars in local storage (lost on the second computer).
