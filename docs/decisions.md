@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Favourites and last copy in their own table (#104)
+
+`prompt_use` holds one row per user and prompt: starred since, last copied at. Only the owner can mark a prompt for now. The dashboard sidebar shows favourites and the first ten prompts by edit, copy or title; it replaces the second project list. _Why:_ a column on `prompt` would make a star look like an edit and could not hold other people's stars later (public prompts, Phase 4). Filtering by type waits for templates (#100), which are the first to set it. Alternative: stars in local storage (lost on the second computer).
+
 ## 2026-12-28 — Editor drafts stay in the browser and go on sign-out (#103)
 
 An unsaved edit is written to local storage on every change, one draft per prompt, and offered on the prompt page. Saving, discarding and signing out remove it. _Why:_ writing at once instead of after a pause means no edit can fall into a gap, and a prompt is small enough for that; no server table, no request per keystroke, and an unfinished text is never stored where a version should be. Signing out removes drafts because the next person at a shared computer could read them; an expired session keeps them. Alternative: drafts on the server (work across devices, but need a table, conflict rules and many writes).

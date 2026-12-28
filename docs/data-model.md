@@ -17,6 +17,8 @@ erDiagram
   app_user ||--o{ invite : creates
   app_user ||--o{ api_token : creates
   project |o--o{ api_token : "may limit"
+  app_user ||--o{ prompt_use : has
+  prompt ||--o{ prompt_use : "starred, copied"
 ```
 
 | Table                              | Purpose                              | Notes                                                                                                                                                                              |
@@ -29,6 +31,7 @@ erDiagram
 | `tag`, `project_tag`, `prompt_tag` | owner's tags on projects and prompts | tag names follow the slug rule                                                                                                                                                     |
 | `invite`                           | single-use invites (Phase 2)         | only a hash of the code                                                                                                                                                            |
 | `api_token`                        | personal API tokens (#84)            | SHA-256 of the token, scopes, optional project, expiry, last use                                                                                                                   |
+| `prompt_use`                       | favourites and last copy (#104)      | per user and prompt: starred since, last copied at                                                                                                                                 |
 | `plan_limit`                       | limits per plan                      | seeded: FREE 25 projects / 250 prompts, PRO unlimited; enforced from v3                                                                                                            |
 
 ## Rules
