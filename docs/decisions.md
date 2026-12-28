@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Comfy Extractor: read in the browser, negative prompt as a meta field (#85)
+
+A dropped or picked `.png`/`.mp4` goes through `readComfyFile` in `packages/core`: `mediameta.ts` finds the texts ComfyUI stored (PNG text chunks; MP4 `keys`/`ilst` or the VideoHelperSuite comment) with windowed reads and hard limits, `comfy.ts` walks the graph that ran from the saved result upstream, so switched-off branches and LoRAs with strength 0 are left out. The positive prompt becomes the text. The **negative prompt is a meta field**, next to checkpoint, LoRAs, VAE, seed, steps, CFG, sampler and size; `Workflow` lists every node with its values. _Why:_ the file never leaves the browser, so no upload limits or storage are needed (#98 adds results later); one-click copy must give exactly what goes into the positive box; a readable node list fits the 5000-character meta limit where the raw JSON (often 100 KB and more) does not. With sections (#99) the negative prompt can become a section. Alternatives: a parser library (none covers both formats and is small), negative text appended to the body (breaks copy), storing the raw workflow JSON (needs its own column or R2).
+
 ## 2026-10-25 — Visual regression and performance budget run locally (#37)
 
 Screenshot baselines (Playwright `toHaveScreenshot`) are kept per platform and checked with `corepack pnpm visual` on the developer machine; there is no CI job. The performance budget is a small Node script (`corepack pnpm perf`) against the local stack with p95 budgets per endpoint, not k6. _Why:_ baselines from Edge on Windows do not match Chrome on the Linux runner (fonts, antialiasing), and a CI job would need its own Linux baselines kept in step; for one developer the local check catches the same regressions. k6 is a separate binary download for six HTTP scenarios that `fetch` covers. Load tests against Cloudflare/Supabase free tiers are ruled out (quotas). Alternatives: Linux baselines generated in Docker or CI (revisit when more people change the UI), k6.
