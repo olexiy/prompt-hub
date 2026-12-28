@@ -55,6 +55,8 @@ test("an unsaved edit survives a reload and is cleared by saving (#103)", async 
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
   expect(await drafts()).toBe(0);
 
+  expect(errors).toEqual([]);
+
   // Signing out leaves nothing behind for the next person at this computer.
   await edit.click();
   await text.fill("Private thought");
@@ -63,6 +65,6 @@ test("an unsaved edit survives a reload and is cleared by saving (#103)", async 
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("main").getByRole("link", { name: "Sign in" })).toBeVisible();
   expect(await drafts()).toBe(0);
-
-  expect(errors).toEqual([]);
+  // The private project now answers "not found", which the browser logs; nothing else may fail.
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
