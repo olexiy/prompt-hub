@@ -9,6 +9,7 @@ import { TagChips, TagFilter } from "../shell/Tags";
 import { CreateForm } from "./CreateForm";
 import { ImportDialog } from "./ImportDialog";
 import { ImportProject } from "./ImportProject";
+import { PromptLists } from "./PromptLists";
 
 /**
  * Projects overview (mockup: dashboard): own projects, newest first, and "New project". The
@@ -43,19 +44,8 @@ export function Dashboard({ handle }: { handle: string }) {
 
   return (
     <div className="ph-dash">
-      <aside className="ph-side">
-        <Heading as="h2" className="ph-h2">
-          {t("dashboard.projects")}
-        </Heading>
-        <ul className="ph-side-list">
-          {projects.map((p) => (
-            <li key={p.slug}>
-              <RouterLink href={`/${handle}/${p.slug}`}>
-                {handle}/{p.slug}
-              </RouterLink>
-            </li>
-          ))}
-        </ul>
+      <aside className="ph-side ph-side-lists">
+        <PromptLists handle={handle} />
       </aside>
       <section className="ph-main-col" aria-label={t("dashboard.projects")}>
         <div className="ph-toolbar">

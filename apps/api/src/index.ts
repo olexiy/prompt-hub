@@ -6,6 +6,7 @@ import type { AppEnv } from "./app-env";
 import { requireUser, sameOrigin } from "./auth/middleware";
 import { authRoutes } from "./auth/routes";
 import { tokenRoutes } from "./auth/token-routes";
+import { promptRoutes } from "./projects/prompts";
 import { projectRoutes, publicProjectRoutes, tagRoutes } from "./projects/routes";
 import { archiveRoutes } from "./projects/archive";
 import { searchRoutes } from "./projects/search";
@@ -38,6 +39,7 @@ app.route("/projects", archiveRoutes);
 app.route("/public/projects", publicProjectRoutes);
 app.route("/tags", tagRoutes);
 app.route("/search", searchRoutes);
+app.route("/prompts", promptRoutes);
 
 app.get("/me", requireUser, (c) => {
   const { id, handle, displayName, locale, theme } = c.get("user");

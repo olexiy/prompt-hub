@@ -182,6 +182,8 @@ export interface PromptDetail extends PromptSummary {
   versionCount: number;
   /** Meta fields (#52); order them for display with `orderMeta`. */
   meta: Meta;
+  /** Starred by the signed-in owner (#104); always false for visitors. */
+  favourite: boolean;
   /** The current (live) version. */
   version: VersionDetail;
 }
@@ -191,3 +193,21 @@ export type ProjectItem = (FolderListing | PromptDetail) & {
   /** Display names along the path: the project, then every folder, then the prompt itself. */
   crumbs: string[];
 };
+
+/** What the owner did with a prompt (#104): starred or unstarred it, or copied its text. */
+export const promptMarkSchema = z.union([
+  z.strictObject({ favourite: z.boolean() }),
+  z.strictObject({ copied: z.literal(true) }),
+]);
+
+export const PROMPT_SORTS = ["edited", "copied", "title"] as const;
+export type PromptSort = (typeof PROMPT_SORTS)[number];
+
+/** A prompt in a list across projects (`GET /api/prompts`). */
+export interface PromptRef {
+  project: string;
+  projectName: string;
+  folder: string[];
+  slug: string;
+  title: string;
+}

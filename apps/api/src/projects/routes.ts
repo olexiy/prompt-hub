@@ -28,6 +28,7 @@ import {
   type ProjectSummary,
   promptCopySchema,
   promptCreateSchema,
+  promptMarkSchema,
   restoredMessage,
   type FolderContents,
   type ProjectItem,
@@ -55,6 +56,7 @@ import {
   prompt,
   projectTag,
   promptTag,
+  promptUse,
   promptVersion,
   sql,
   tag,
@@ -258,6 +260,9 @@ async function listing(
 // Explicit names for the same reason as promptCount.
 const versionCount = sql<number>`(select count(*)::int from "prompt_version" where "prompt_version"."prompt_id" = "prompt"."id")`;
 
+// Only owners can star, and only their own prompts, so no user is needed here (#104).
+const favourite = sql<boolean>`exists (select 1 from "prompt_use" where "prompt_use"."prompt_id" = "prompt"."id" and "prompt_use"."favourite_at" is not null)`;
+
 /** The prompt at `folderPath/slug` with its current version, or null. */
 async function promptAt(db: Db, projectId: string, folderId: string | null, slug: string) {
   const [row] = await db
@@ -275,6 +280,7 @@ async function promptAt(db: Db, projectId: string, folderId: string | null, slug
       message: promptVersion.message,
       createdAt: promptVersion.createdAt,
       versionCount,
+      favourite,
     })
     .from(prompt)
     .innerJoin(promptVersion, eq(promptVersion.id, prompt.currentVersionId))
@@ -296,6 +302,7 @@ function toPromptDetail(
     updatedAt: row.updatedAt.toISOString(),
     versionCount: row.versionCount,
     meta: row.meta,
+    favourite: row.favourite,
     version: {
       number: row.number,
       body: row.body,
@@ -354,6 +361,7 @@ function toPublicPrompt(detail: PromptDetail): PromptDetail {
     access: "public",
     meta,
     versionCount: 0,
+    favourite: false,
     version: { ...detail.version, number: 0, message: "" },
   };
 }
@@ -550,6 +558,24 @@ export const projectRoutes = new Hono<AppEnv>()
       .map((r) => ({ path: pathOf(r), name: r.name }))
       .sort((a, b) => a.path.join("/").localeCompare(b.path.join("/")));
     return c.json({ folders });
+  })
+  .put("/:handle/:project/mark/*", async (c) => {
+    // Star, unstar or "just copied" (#104); not an edit, so the prompt's own dates stay.
+    const proj = await ownProject(c);
+    const path = pathSegments(c, "/mark");
+    if (!proj || !path) return notFound(c);
+    const mark = await parseJson(c, promptMarkSchema, "invalidChange");
+    const item = await resolve(c, proj, path);
+    if (item?.kind !== "prompt") return notFound(c);
+    const now = new Date();
+    const change =
+      "copied" in mark ? { copiedAt: now } : { favouriteAt: mark.favourite ? now : null };
+    await c
+      .get("db")
+      .insert(promptUse)
+      .values({ userId: c.get("user").id, promptId: item.row.id, ...change })
+      .onConflictDoUpdate({ target: [promptUse.userId, promptUse.promptId], set: change });
+    return c.body(null, 204);
   })
   .get("/:handle/:project/contents/*", async (c) => {
     // How much a folder holds, for the question before it is deleted (#92).

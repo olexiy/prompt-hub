@@ -7,6 +7,8 @@ import {
   FileDirectoryIcon,
   HistoryIcon,
   PencilIcon,
+  StarFillIcon,
+  StarIcon,
   TrashIcon,
 } from "@primer/octicons-react";
 import {
@@ -16,6 +18,7 @@ import {
   Button,
   FormControl,
   Heading,
+  IconButton,
   Label,
   TextInput,
   useConfirm,
@@ -24,7 +27,7 @@ import { useRef, useState } from "react";
 import { clearDraft, readDraft, type Draft } from "../drafts";
 import { useI18n } from "../i18n";
 import { showToast } from "../shell/Toasts";
-import { ApiError, del, patch } from "../api";
+import { ApiError, del, patch, put } from "../api";
 import { navigate } from "../router";
 import { useApi } from "../useApi";
 import { TagEditor, tagSearch } from "../shell/Tags";
@@ -56,6 +59,7 @@ export function PromptPage({
   const [error, setError] = useState<string | null>(null);
   const preview = useRef<HTMLPreElement>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [starred, setStarred] = useState(detail.favourite);
   // Unsaved edits from an earlier visit (#103): offered until answered, then given to the editor.
   const draftKey = [handle, project, ...detail.folder, detail.slug].join("/");
   const [offered, setOffered] = useState(() =>
@@ -67,6 +71,7 @@ export function PromptPage({
   const api = `/api/projects/${handle}/${project}`;
   const itemPath = [...detail.folder, detail.slug].join("/");
   const apiVersions = `${api}/versions/${itemPath}`;
+  const apiMark = `${api}/mark/${itemPath}`;
   // Folder list for "Move", loaded once per prompt page (owner only: the endpoint is private).
   const [folders] = useApi<{ folders: { path: string[]; name: string }[] }>(
     isOwner ? `${api}/folders` : null,
@@ -120,10 +125,22 @@ export function PromptPage({
   const defaults = new Map(defs.map((d) => [d.name, d.default]));
   const { text, unfilled } = renderPrompt(version.body, values, defs);
 
+  async function star() {
+    setStarred(!starred);
+    try {
+      await put(apiMark, { favourite: !starred });
+    } catch (err) {
+      setStarred(starred);
+      setError(err instanceof ApiError ? err.message : t("error.generic"));
+    }
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
       setCopyState("copied");
+      // For the "recently copied" list; the copy itself is done either way.
+      if (isOwner) put(apiMark, { copied: true }).catch(() => undefined);
       window.setTimeout(() => {
         setCopyState((state) => (state === "copied" ? "idle" : state));
       }, 2000);
@@ -142,6 +159,14 @@ export function PromptPage({
         </Heading>
         {isOwner && (
           <>
+            <IconButton
+              size="small"
+              variant="invisible"
+              icon={starred ? StarFillIcon : StarIcon}
+              aria-label={t("prompts.star")}
+              aria-pressed={starred}
+              onClick={() => void star()}
+            />
             <Button
               size="small"
               leadingVisual={PencilIcon}

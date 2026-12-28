@@ -282,6 +282,26 @@ export const apiToken = pgTable(
   ],
 );
 
+/** How a user uses a prompt (feature 47, #104): their star and when they last copied it. */
+export const promptUse = pgTable(
+  "prompt_use",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    promptId: uuid("prompt_id")
+      .notNull()
+      .references(() => prompt.id, { onDelete: "cascade" }),
+    /** Null: not a favourite. */
+    favouriteAt: timestamp("favourite_at", { withTimezone: true }),
+    copiedAt: timestamp("copied_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.promptId] }),
+    index("prompt_use_prompt_idx").on(t.promptId),
+  ],
+);
+
 /** Limits per plan (feature 76); null means unlimited. Enforced from v3. */
 export const planLimit = pgTable(
   "plan_limit",

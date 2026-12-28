@@ -152,6 +152,9 @@ body {
   display: grid;
   gap: 12px;
 }
+.ph-side-lists {
+  gap: 24px;
+}
 .ph-main-col {
   min-width: 0;
 }
@@ -566,9 +569,8 @@ button.ph-topic:hover,
   .ph-hide-sm {
     display: none;
   }
-  /* The same projects are in the main list (#92). */
-  .ph-side {
-    display: none;
+  .ph-side-lists {
+    order: 2;
   }
 }
 /* iOS Safari zooms into any focused field under 16px and the page then pans sideways (#45). */
