@@ -250,6 +250,38 @@ export const invite = pgTable("invite", {
   createdAt: createdAt(),
 });
 
+/**
+ * Personal API tokens (#84). Only the SHA-256 of a token is stored; expired rows stay visible in
+ * the settings until their owner removes them.
+ */
+export const apiToken = pgTable(
+  "api_token",
+  {
+    id: id(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    /** The only project the token may touch; it dies with the project, never widens. */
+    projectId: uuid("project_id").references(() => project.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scopes: text("scopes").array().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("api_token_owner_idx").on(t.ownerId),
+    index("api_token_project_idx").on(t.projectId),
+    check("api_token_name_length", sql`length(${t.name}) between 1 and 100`),
+    check("api_token_hash_check", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      "api_token_scopes_check",
+      sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ array['read', 'write:prompts']`,
+    ),
+  ],
+);
+
 /** Limits per plan (feature 76); null means unlimited. Enforced from v3. */
 export const planLimit = pgTable(
   "plan_limit",

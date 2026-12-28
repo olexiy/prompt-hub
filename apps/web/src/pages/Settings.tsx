@@ -11,6 +11,7 @@ import {
 } from "@primer/react";
 import { useState } from "react";
 import type { Me } from "../api";
+import { ApiTokens } from "./ApiTokens";
 import { LANGUAGE_NAMES, useI18n } from "../i18n";
 
 /** Account settings (mockup: account): handle (read-only for now), language and theme. */
@@ -41,6 +42,7 @@ export function Settings({
       <nav className="ph-settings-nav" aria-label={t("settings.title")}>
         <a href="#profile">{t("settings.profile")}</a>
         <a href="#appearance">{t("settings.appearance")}</a>
+        <a href="#tokens">{t("tokens.title")}</a>
       </nav>
       <div className="ph-settings-main">
         <Heading as="h1" className="ph-h2" id="profile">
@@ -115,6 +117,8 @@ export function Settings({
             />
           )}
         </form>
+
+        <ApiTokens />
       </div>
     </div>
   );
