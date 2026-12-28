@@ -149,6 +149,12 @@ export const de: Messages = {
   "folder.confirmDeleteEmpty": "Den leeren Ordner „{name}“ löschen?",
   "history.restored": "Aus v{n} wiederhergestellt",
   "diff.lines": "Zeilen hinzugefügt: {added}, entfernt: {removed}",
+  "draft.title": "Nicht gespeicherter Entwurf",
+  "draft.offer": "Es gibt einen nicht gespeicherten Entwurf dieses Prompts vom {date}.",
+  "draft.offerChanged":
+    "Es gibt einen nicht gespeicherten Entwurf dieses Prompts vom {date}. Der Prompt wurde seit Beginn des Entwurfs geändert.",
+  "draft.restore": "Entwurf wiederherstellen",
+  "draft.discard": "Entwurf verwerfen",
   "zip.import": "Projekt importieren",
   "zip.pick": "Projekt-.zip wählen",
   "zip.export": "Als zip herunterladen",

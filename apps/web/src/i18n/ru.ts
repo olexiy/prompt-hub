@@ -149,6 +149,12 @@ export const ru: Messages = {
   "folder.confirmDeleteEmpty": "Удалить пустую папку «{name}»?",
   "history.restored": "Восстановлено из v{n}",
   "diff.lines": "Строк добавлено: {added}, удалено: {removed}",
+  "draft.title": "Несохранённый черновик",
+  "draft.offer": "Есть несохранённый черновик этого промпта от {date}.",
+  "draft.offerChanged":
+    "Есть несохранённый черновик этого промпта от {date}. С начала черновика промпт изменился.",
+  "draft.restore": "Восстановить черновик",
+  "draft.discard": "Удалить черновик",
   "zip.import": "Импорт проекта",
   "zip.pick": "Выберите .zip проекта",
   "zip.export": "Скачать zip",
