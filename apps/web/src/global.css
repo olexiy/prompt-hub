@@ -709,3 +709,16 @@ button.ph-topic:hover,
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Sections of a prompt (#99) */
+.ph-section + .ph-section {
+  border-top: 1px solid var(--borderColor-muted);
+}
+.ph-section-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px 0;
+  /* Selecting the whole preview by hand takes the text only. */
+  user-select: none;
+}

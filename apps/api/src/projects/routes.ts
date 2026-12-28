@@ -33,6 +33,7 @@ import {
   type FolderContents,
   type ProjectItem,
   type PromptDetail,
+  type PromptSection,
   syncDefinitions,
   versionContentSchema,
   versionCreateSchema,
@@ -276,6 +277,7 @@ async function promptAt(db: Db, projectId: string, folderId: string | null, slug
       versionId: promptVersion.id,
       number: promptVersion.number,
       body: promptVersion.body,
+      sections: promptVersion.sections,
       variables: promptVersion.variables,
       message: promptVersion.message,
       createdAt: promptVersion.createdAt,
@@ -306,6 +308,7 @@ function toPromptDetail(
     version: {
       number: row.number,
       body: row.body,
+      sections: row.sections,
       variables: cleanDefs(row.variables),
       message: row.message,
       createdAt: row.createdAt.toISOString(),
@@ -649,7 +652,14 @@ export const projectRoutes = new Hono<AppEnv>()
         if (!p) throw new Error("prompt insert returned nothing");
         const [v] = await tx
           .insert(promptVersion)
-          .values({ promptId: p.id, number: 1, body: input.body, variables, createdBy: userId })
+          .values({
+            promptId: p.id,
+            number: 1,
+            body: input.body,
+            sections: input.sections,
+            variables,
+            createdBy: userId,
+          })
           .returning();
         if (!v) throw new Error("version insert returned nothing");
         await tx.update(prompt).set({ currentVersionId: v.id }).where(eq(prompt.id, p.id));
@@ -775,6 +785,7 @@ export const projectRoutes = new Hono<AppEnv>()
             promptId: p.id,
             number: 1,
             body: source.body,
+            sections: source.sections,
             variables: cleanDefs(source.variables),
             message: `Copied from ${source.slug} v${String(source.number)}`,
             createdBy: c.get("user").id,
@@ -812,6 +823,7 @@ export const projectRoutes = new Hono<AppEnv>()
       const detail: VersionDetail = {
         number: v.number,
         body: v.body,
+        sections: v.sections,
         variables: cleanDefs(v.variables),
         message: v.message,
         createdAt: v.createdAt.toISOString(),
@@ -843,7 +855,12 @@ export const projectRoutes = new Hono<AppEnv>()
     const input = await parseJson(c, versionCreateSchema, "checkPromptText");
     const db = c.get("db");
     const promptId = found.item.row.id;
-    let content: { body: string; variables: ReturnType<typeof cleanDefs>; message: string };
+    let content: {
+      body: string;
+      sections: PromptSection[] | null;
+      variables: ReturnType<typeof cleanDefs>;
+      message: string;
+    };
     if ("restore" in input) {
       const [old] = await db
         .select()
@@ -852,6 +869,7 @@ export const projectRoutes = new Hono<AppEnv>()
       if (!old) return notFound(c);
       content = {
         body: old.body,
+        sections: old.sections,
         variables: cleanDefs(old.variables),
         message: restoredMessage(old.number),
       };
@@ -859,6 +877,7 @@ export const projectRoutes = new Hono<AppEnv>()
       // Versions carry no user message; only restores get an automatic label.
       content = {
         body: input.body,
+        sections: input.sections,
         variables: cleanDefs(syncDefinitions(input.body, input.variables)),
         message: "",
       };
@@ -911,6 +930,7 @@ export const projectRoutes = new Hono<AppEnv>()
         .update(promptVersion)
         .set({
           body: input.body,
+          sections: input.sections,
           variables: cleanDefs(syncDefinitions(input.body, input.variables)),
         })
         .where(eq(promptVersion.id, found.item.row.versionId));

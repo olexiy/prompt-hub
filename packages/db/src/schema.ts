@@ -169,8 +169,8 @@ export const promptVersion = pgTable(
       .references((): AnyPgColumn => prompt.id, { onDelete: "cascade" }),
     number: integer("number").notNull(),
     body: text("body").notNull(),
-    /** Named sections (feature 9, v1); null while the prompt is a single text. */
-    sections: jsonb("sections").$type<Record<string, string>>(),
+    /** Named parts in order (#99), whose texts make up `body`; null for a single text. */
+    sections: jsonb("sections").$type<{ name: string; body: string }[]>(),
     variables: jsonb("variables").$type<VariableDef[]>().notNull().default([]),
     message: text("message").notNull().default(""),
     createdBy: uuid("created_by").references(() => appUser.id, { onDelete: "set null" }),

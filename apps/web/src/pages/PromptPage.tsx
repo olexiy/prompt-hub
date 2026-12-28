@@ -1,4 +1,9 @@
-import { renderPrompt, tokenizePrompt, type PromptDetail } from "@prompt-hub/core";
+import {
+  renderPrompt,
+  tokenizePrompt,
+  type PromptDetail,
+  type VariableDef,
+} from "@prompt-hub/core";
 import {
   AlertIcon,
   CheckIcon,
@@ -37,6 +42,32 @@ import { History } from "./History";
 import { MetaBox } from "./MetaBox";
 import { NotesBox } from "./NotesBox";
 
+/** Prompt text with the variables filled in and marked. */
+function Rendered({
+  body,
+  values,
+  defs,
+}: {
+  body: string;
+  values: Record<string, string>;
+  defs: readonly VariableDef[];
+}) {
+  const defaults = new Map(defs.map((d) => [d.name, d.default]));
+  return tokenizePrompt(body).map((s, i) => {
+    if ("text" in s) return s.text;
+    const value = values[s.variable] || defaults.get(s.variable);
+    return value ? (
+      <mark key={i} className="ph-var-filled" title={s.variable}>
+        {value}
+      </mark>
+    ) : (
+      <mark key={i} className="ph-var-empty">
+        {s.placeholder}
+      </mark>
+    );
+  });
+}
+
 /**
  * `/{handle}/{project}/{prompt}` (mockup: prompt): the body with variables filled in as you
  * type, the Variables panel and Copy. Rendering is the shared core function, so the copy is
@@ -58,8 +89,10 @@ export function PromptPage({
   const confirm = useConfirm();
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const preview = useRef<HTMLPreElement>(null);
+  const preview = useRef<HTMLDivElement & HTMLPreElement>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  /** Number of the section copied last; null for the whole prompt. */
+  const [copiedPart, setCopiedPart] = useState<number | null>(null);
   const [starred, setStarred] = useState(detail.favourite);
   // Unsaved edits from an earlier visit (#103): offered until answered, then given to the editor.
   const draftKey = [handle, project, ...detail.folder, detail.slug].join("/");
@@ -123,8 +156,9 @@ export function PromptPage({
 
   const { title, version } = detail;
   const defs = version.variables;
-  const defaults = new Map(defs.map((d) => [d.name, d.default]));
   const { text, unfilled } = renderPrompt(version.body, values, defs);
+
+  const copiedAll = copyState === "copied" && copiedPart === null;
 
   async function star() {
     setStarred(!starred);
@@ -136,9 +170,11 @@ export function PromptPage({
     }
   }
 
-  async function copy() {
+  /** Copies the whole prompt, or one section of it (#99). */
+  async function copy(what = text, part: number | null = null, shown: Element | null = null) {
+    setCopiedPart(part);
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(what);
       setCopyState("copied");
       // For the "recently copied" list; the copy itself is done either way.
       if (isOwner) put(apiMark, { copied: true }).catch(() => undefined);
@@ -148,7 +184,8 @@ export function PromptPage({
     } catch {
       setCopyState("failed");
       // The clipboard is blocked: select the text, so Ctrl+C is all that is left to do.
-      if (preview.current) window.getSelection()?.selectAllChildren(preview.current);
+      const target = shown ?? preview.current;
+      if (target) window.getSelection()?.selectAllChildren(target);
     }
   }
 
@@ -329,21 +366,45 @@ export function PromptPage({
               <Label variant="success">{t("prompt.live")}</Label>
               {isOwner && <b>v{version.number}</b>}
             </div>
-            <pre className="ph-prompt-body" ref={preview} data-testid="prompt-preview">
-              {tokenizePrompt(version.body).map((s, i) => {
-                if ("text" in s) return s.text;
-                const value = values[s.variable] || defaults.get(s.variable);
-                return value ? (
-                  <mark key={i} className="ph-var-filled" title={s.variable}>
-                    {value}
-                  </mark>
-                ) : (
-                  <mark key={i} className="ph-var-empty">
-                    {s.placeholder}
-                  </mark>
-                );
-              })}
-            </pre>
+            {version.sections ? (
+              <div ref={preview} data-testid="prompt-preview">
+                {version.sections.map((s, i) => (
+                  <section key={s.name} className="ph-section" aria-label={s.name}>
+                    <div className="ph-section-head">
+                      <Heading as="h2" className="ph-h3 ph-grow">
+                        {s.name}
+                      </Heading>
+                      <Button
+                        size="small"
+                        leadingVisual={
+                          copyState === "copied" && copiedPart === i ? CheckIcon : CopyIcon
+                        }
+                        aria-label={t("sections.copy", { name: s.name })}
+                        disabled={s.body.trim() === ""}
+                        onClick={(e) =>
+                          void copy(
+                            renderPrompt(s.body, values, defs).text,
+                            i,
+                            e.currentTarget.closest("section")?.querySelector("pre") ?? null,
+                          )
+                        }
+                      >
+                        {copyState === "copied" && copiedPart === i
+                          ? t("prompt.copiedShort")
+                          : t("sections.copyShort")}
+                      </Button>
+                    </div>
+                    <pre className="ph-prompt-body">
+                      <Rendered body={s.body} values={values} defs={defs} />
+                    </pre>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <pre className="ph-prompt-body" ref={preview} data-testid="prompt-preview">
+                <Rendered body={version.body} values={values} defs={defs} />
+              </pre>
+            )}
             <div className="ph-stats ph-muted">
               <span>{t("prompt.chars", { count: String(text.length) })}</span>
               <span>{t("prompt.variablesCount", { count: String(defs.length) })}</span>
@@ -398,10 +459,12 @@ export function PromptPage({
                   type="submit"
                   aria-keyshortcuts="c"
                   variant="primary"
-                  leadingVisual={copyState === "copied" ? CheckIcon : CopyIcon}
+                  leadingVisual={copiedAll ? CheckIcon : CopyIcon}
                   block
                 >
-                  {copyState === "copied" ? t("prompt.copiedShort") : t("prompt.copy")}
+                  {copiedAll
+                    ? t("prompt.copiedShort")
+                    : t(version.sections ? "sections.copyAll" : "prompt.copy")}
                 </Button>
                 <p className="ph-muted ph-small" aria-live="polite">
                   {copyState === "copied" && t("prompt.copied")}

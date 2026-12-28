@@ -24,6 +24,7 @@ import {
   serializePromptFile,
 } from "./promptfile";
 import { MAX_ITEM_DEPTH } from "./routes";
+import { sectionsSchema, withJoinedText, type PromptSection } from "./sections";
 import { isValidSlug, suggestSlug } from "./slug";
 import { tagsSchema } from "./tags";
 import { MAX_PROMPT_BODY, variableDefsSchema, type VariableDef } from "./variables";
@@ -49,6 +50,8 @@ export interface BundlePrompt {
   slug: string;
   title: string;
   body: string;
+  /** Named parts of the body (#99), or null. */
+  sections: PromptSection[] | null;
   variables: VariableDef[];
   tags: string[];
   meta: Meta;
@@ -82,16 +85,19 @@ export const projectBundleSchema = z
       .max(ZIP_LIMITS.folders),
     prompts: z
       .array(
-        z.strictObject({
-          folder: path,
-          slug,
-          title: z.string().trim().min(1).max(200),
-          body: z.string().max(MAX_PROMPT_BODY),
-          variables: variableDefsSchema.default([]),
-          tags: tagsSchema.default([]),
-          meta: metaSchema.default({}),
-          notes: bundleNotesSchema.default([]),
-        }),
+        z
+          .strictObject({
+            folder: path,
+            slug,
+            title: z.string().trim().min(1).max(200),
+            body: z.string().max(MAX_PROMPT_BODY),
+            variables: variableDefsSchema.default([]),
+            tags: tagsSchema.default([]),
+            meta: metaSchema.default({}),
+            notes: bundleNotesSchema.default([]),
+            sections: sectionsSchema.nullable().default(null),
+          })
+          .transform(withJoinedText),
       )
       .max(ZIP_LIMITS.prompts),
   })
@@ -148,10 +154,10 @@ function bundleFiles(bundle: ProjectBundle): [string, Uint8Array][] {
   }
   for (const p of bundle.prompts) {
     const dir = p.folder.length > 0 ? `${p.folder.join("/")}/` : "";
-    const { title, body, tags, variables, meta } = p;
+    const { title, body, sections, tags, variables, meta } = p;
     files.push([
       `${root}${dir}${p.slug}.md`,
-      strToU8(serializePromptFile({ title, body, tags, variables, meta })),
+      strToU8(serializePromptFile({ title, body, sections, tags, variables, meta })),
     ]);
     if (p.notes.length > 0)
       files.push([`${root}${dir}${p.slug}${NOTES}`, json({ notes: p.notes })]);
@@ -373,12 +379,13 @@ function buildBundle(entries: Record<string, Uint8Array>, zipName: string): ZipR
     );
     if (!notes.success) throw new ZipReadError("badFile", notesFile);
     const folder = ensureFolder(n.split("/").slice(0, -1));
-    const { title, body, tags, variables, meta } = parsed.file;
+    const { title, body, sections, tags, variables, meta } = parsed.file;
     prompts.push({
       folder,
       slug: unique(slugFrom(stem(file), `prompt-${String(prompts.length + 1)}`), taken(folder)),
       title: title.slice(0, 200) || stem(file),
       body,
+      sections,
       variables,
       tags,
       meta,

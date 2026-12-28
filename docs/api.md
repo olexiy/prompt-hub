@@ -21,12 +21,12 @@ JSON over HTTPS on the same origin as the web app (`/api/*`). Session in `__Host
 | PATCH, DELETE | `/api/projects/:handle/:project/notes/*?id=`   | `{ text }` changes a note; DELETE removes it                                                                                            | 400, 401, 404             |
 | GET           | `/api/prompts`                                 | own prompts across active projects: `?favourite=1`, `?sort=edited\|copied\|title` (first ten, all favourites up to 100)                 | 401                       |
 | POST          | `/api/projects/:handle/:project/folders`       | `{ parent?, slug, name }` → 201                                                                                                         | 400, 401, 404, 409 (slug) |
-| POST          | `/api/projects/:handle/:project/prompts`       | `{ folder?, slug, title, body, variables? }` → 201, v1                                                                                  | 400, 401, 404, 409 (slug) |
+| POST          | `/api/projects/:handle/:project/prompts`       | `{ folder?, slug, title, body, variables?, sections? }` → 201, v1                                                                       | 400, 401, 404, 409 (slug) |
 | PATCH         | `/api/projects/:handle/:project/path/*`        | folder `{ name }`; prompt `{ to }`, `{ title }` or `{ slug }`                                                                           | 400, 401, 404, 409        |
 | DELETE        | `/api/projects/:handle/:project/path/*`        | delete a folder (with contents) or a prompt → 204                                                                                       | 401, 404                  |
 | GET           | `/api/projects/:handle/:project/versions/*`    | history, newest first; `?n=3` reads one version                                                                                         | 401, 404                  |
-| POST          | `/api/projects/:handle/:project/versions/*`    | `{ body, variables? }` (new version, only on "Save as new version") or `{ restore: n }` → 201                                           | 400, 401, 404, 409        |
-| PUT           | `/api/projects/:handle/:project/versions/*`    | `{ body, variables? }` → 200: plain save, edits the current version in place                                                            | 400, 401, 404             |
+| POST          | `/api/projects/:handle/:project/versions/*`    | `{ body, variables?, sections? }` (new version, only on "Save as new version") or `{ restore: n }` → 201                                | 400, 401, 404, 409        |
+| PUT           | `/api/projects/:handle/:project/versions/*`    | `{ body, variables?, sections? }` → 200: plain save, edits the current version in place                                                 | 400, 401, 404             |
 | DELETE        | `/api/projects/:handle/:project/versions/*?n=` | delete one version (never the last) → 204                                                                                               | 400, 401, 404             |
 
 **API tokens (#84).** A script or agent sends `Authorization: Bearer phub_…` instead of a session; tokens are made in Settings → API tokens (`GET`/`POST /api/tokens`, `DELETE /api/tokens/:id`, session only; creating one needs the password). No `Origin` is needed. A token has an expiry of at most a year, optionally one project, and one or both scopes, which do not include each other:
@@ -51,3 +51,5 @@ curl -X POST "$HUB/api/projects/<handle>/<project>/prompts" -H "Authorization: B
 **Versions.** Every save or restore creates a new immutable version and makes it live; numbers come from a per-prompt counter and are never reused after deletes. Deleting the live version makes the newest remaining one live.
 
 **Variables.** On prompt creation the stored definitions follow the body (`syncDefinitions`): variables used in the body are kept with their given default/description, new ones are added, unused ones are dropped.
+
+**Sections (#99).** `sections` is `[{ name, body }]` (1–20 parts, unique names) or `null` for one text. With sections the server builds `body` from them, joined by an empty line, and ignores the `body` that was sent. Leaving `sections` out saves one text.

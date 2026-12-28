@@ -6,6 +6,7 @@ import { z } from "zod";
 import { metaSchema, type Meta } from "./meta";
 import { MAX_ITEM_DEPTH } from "./routes";
 import { tagsSchema } from "./tags";
+import { sectionsSchema, withJoinedText, type PromptSection } from "./sections";
 import { isValidSlug } from "./slug";
 import { MAX_PROMPT_BODY, variableDefsSchema, type VariableDef } from "./variables";
 
@@ -46,15 +47,18 @@ export const folderCreateSchema = z.strictObject({
 });
 export type FolderCreate = z.input<typeof folderCreateSchema>;
 
-export const promptCreateSchema = z.strictObject({
-  folder: folderPathSchema.default([]),
-  slug,
-  title: z.string().trim().min(1).max(200),
-  body: z.string().max(MAX_PROMPT_BODY),
-  variables: variableDefsSchema.default([]),
-  tags: tagsSchema.default([]),
-  meta: metaSchema.default({}),
-});
+export const promptCreateSchema = z
+  .strictObject({
+    folder: folderPathSchema.default([]),
+    slug,
+    title: z.string().trim().min(1).max(200),
+    body: z.string().max(MAX_PROMPT_BODY),
+    variables: variableDefsSchema.default([]),
+    tags: tagsSchema.default([]),
+    meta: metaSchema.default({}),
+    sections: sectionsSchema.nullable().default(null),
+  })
+  .transform(withJoinedText);
 export type PromptCreate = z.input<typeof promptCreateSchema>;
 
 /**
@@ -112,10 +116,13 @@ export interface PromptSummary {
 }
 
 /** The full state of a prompt version: text and variable definitions. */
-export const versionContentSchema = z.strictObject({
-  body: z.string().max(MAX_PROMPT_BODY),
-  variables: variableDefsSchema.default([]),
-});
+export const versionContentSchema = z
+  .strictObject({
+    body: z.string().max(MAX_PROMPT_BODY),
+    variables: variableDefsSchema.default([]),
+    sections: sectionsSchema.nullable().default(null),
+  })
+  .transform(withJoinedText);
 export type VersionContent = z.input<typeof versionContentSchema>;
 
 /**
@@ -138,6 +145,8 @@ export interface VersionSummary {
 export interface VersionDetail extends Omit<VersionSummary, "current"> {
   body: string;
   variables: VariableDef[];
+  /** Named parts whose texts make up `body` (#99); null for a single text. */
+  sections: PromptSection[] | null;
 }
 
 export interface FolderSummary {

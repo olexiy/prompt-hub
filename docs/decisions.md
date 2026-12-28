@@ -2,6 +2,10 @@
 
 Newest first. Format: date — decision. _Why._ Alternatives considered.
 
+## 2026-12-28 — Sections: named parts, the full text stays the body (#99)
+
+`prompt_version.sections` is an ordered list of `{ name, body }` or null. With sections the server sets `body` to their texts joined by an empty line (empty parts leave no gap) and ignores the body it was sent. Variables belong to the whole prompt: one definition per name, collected from all parts. In a `.md` file the front matter lists the names (`sections: ["Positive", "Negative"]`) and each part follows a `<!-- section: Positive -->` line; when the markers do not match the list, the file is read as one text, so nothing is lost. History names added, removed and renamed parts next to the text diff. _Why:_ copy all, search, diff, public pages and the API keep reading one field, and old prompts need no migration. Alternatives: a JSON object by name (loses the order), only sections without a body (every reader has to join), separate variables per part (the same `{{name}}` would mean two things in one prompt).
+
 ## 2026-12-28 — Notes: own table, owner routes only, a file next to the prompt in the zip (#106)
 
 `prompt_note` holds up to 50 plain-text notes of 1500 characters per prompt, each optionally about a version. Only `/notes/*` routes behind `ownPrompt` read the table; the public view and API tokens do not. In a project archive they are `<prompt>.notes.json`; an import keeps texts and dates but not the version numbers, because a copy starts at v1. The meta field `note` stays as it is. _Why:_ a separate table cannot leak through the public prompt answer by a forgotten filter; the limits keep a notes file under the 256 KB the importer allows. Alternatives: notes inside the front matter (no dates or versions), one long note (exists already as the meta field).

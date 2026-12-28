@@ -9,11 +9,12 @@ import {
   suggestSlug,
   type PromptFile,
 } from "@prompt-hub/core";
-import { Banner, Button, FormControl, Heading, Textarea, TextInput } from "@primer/react";
+import { Banner, Button, FormControl, Heading, TextInput } from "@primer/react";
 import { useState } from "react";
 import { ApiError, post } from "../api";
 import { useI18n, type MessageKey } from "../i18n";
 import { TagChips } from "../shell/Tags";
+import { SectionsEditor, type PromptText } from "./SectionsEditor";
 
 const COMFY_ERRORS = {
   none: "import.comfyNone",
@@ -71,7 +72,7 @@ export function ImportPrompt({
   const { t } = useI18n();
   const [title, setTitle] = useState(file.title.slice(0, 200));
   const [slug, setSlug] = useState(suggestSlug(file.title));
-  const [body, setBody] = useState(file.body);
+  const [text, setText] = useState<PromptText>({ body: file.body, sections: file.sections });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const meta = orderMeta(file.meta);
@@ -84,7 +85,7 @@ export function ImportPrompt({
         folder,
         slug,
         title,
-        body,
+        ...text,
         variables: file.variables,
         tags: file.tags,
         meta: file.meta,
@@ -137,18 +138,7 @@ export function ImportPrompt({
           {t("form.slugHint", { url: `${urlPrefix}/${slug || "…"}` })}
         </FormControl.Caption>
       </FormControl>
-      <FormControl required>
-        <FormControl.Label>{t("form.body")}</FormControl.Label>
-        <Textarea
-          block
-          className="ph-mono"
-          rows={10}
-          value={body}
-          onChange={(e) => {
-            setBody(e.target.value);
-          }}
-        />
-      </FormControl>
+      <SectionsEditor required value={text} onChange={setText} rows={10} />
       {(file.tags.length > 0 || meta.length > 0 || file.variables.length > 0) && (
         <div className="ph-stack ph-small">
           <TagChips tags={file.tags} />
