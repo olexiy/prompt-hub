@@ -38,7 +38,7 @@ test("rename a prompt's URL; menus and breadcrumb show folder names (#91)", asyn
 
   // The folder "noch" already has this address: refused, and the text is not saved either.
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  const slug = page.getByLabel("URL slug");
+  const slug = page.getByRole("textbox", { name: "URL slug" });
   await slug.fill("noch");
   await page.getByLabel("Prompt text").fill("New text");
   await expect(page.getByText("Existing links to this prompt will stop working.")).toBeVisible();

@@ -21,6 +21,6 @@ test("deep links fall back to the app", async ({ page }) => {
   expect(res?.status()).toBe(200);
   // Signed out, a project URL is a public read (#53); this one does not exist.
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Sign in to Prompt Hub" })).toBeVisible();
 });
