@@ -5,6 +5,7 @@
  *   project.json             {"format": "prompt-hub/1", "slug", "name", "description", "tags"}
  *   <folder>/_folder.json    {"name"}: display name of a folder (optional)
  *   <folder>/<prompt>.md     one prompt, written by `serializePromptFile` (live version only)
+ *   <folder>/<prompt>.notes.json  the owner's notes on it (#106; only when there are any)
  * Plain zipped folders of `.md`/`.txt` files import too: names and slugs then come from the
  * directory and file names.
  *
@@ -15,6 +16,7 @@
 import { strToU8, unzipSync, Zip, ZipDeflate } from "fflate";
 import { z } from "zod";
 import { metaSchema, type Meta } from "./meta";
+import { bundleNotesSchema, type BundleNote } from "./notes";
 import {
   decodePromptFile,
   MAX_PROMPT_FILE_BYTES,
@@ -50,6 +52,7 @@ export interface BundlePrompt {
   variables: VariableDef[];
   tags: string[];
   meta: Meta;
+  notes: BundleNote[];
 }
 
 export interface ProjectBundle {
@@ -87,6 +90,7 @@ export const projectBundleSchema = z
           variables: variableDefsSchema.default([]),
           tags: tagsSchema.default([]),
           meta: metaSchema.default({}),
+          notes: bundleNotesSchema.default([]),
         }),
       )
       .max(ZIP_LIMITS.prompts),
@@ -121,6 +125,8 @@ export const projectBundleSchema = z
 // ---------------------------------------------------------------------------------------------
 // Export
 
+const NOTES = ".notes.json";
+
 /** Entry name → bytes for a bundle, inside a top directory named after the project slug. */
 function bundleFiles(bundle: ProjectBundle): [string, Uint8Array][] {
   const json = (v: unknown) => strToU8(`${JSON.stringify(v, null, 2)}\n`);
@@ -147,6 +153,8 @@ function bundleFiles(bundle: ProjectBundle): [string, Uint8Array][] {
       `${root}${dir}${p.slug}.md`,
       strToU8(serializePromptFile({ title, body, tags, variables, meta })),
     ]);
+    if (p.notes.length > 0)
+      files.push([`${root}${dir}${p.slug}${NOTES}`, json({ notes: p.notes })]);
   }
   return files;
 }
@@ -348,6 +356,8 @@ function buildBundle(entries: Record<string, Uint8Array>, zipName: string): ZipR
   for (const n of [...names].sort()) {
     const file = n.split("/").at(-1) ?? n;
     if (n === "project.json" || file === "_folder.json") continue;
+    // Read together with its prompt, below.
+    if (file.endsWith(NOTES) && names.includes(`${n.slice(0, -NOTES.length)}.md`)) continue;
     if (!/\.(md|markdown|txt)$/i.test(file)) {
       skipped.push(n);
       continue;
@@ -355,6 +365,13 @@ function buildBundle(entries: Record<string, Uint8Array>, zipName: string): ZipR
     const content = decodePromptFile(data(n));
     const parsed = content === null ? null : parsePromptFile(file, content);
     if (!parsed?.ok) throw new ZipReadError("badFile", n);
+    const notesFile = n.replace(/\.md$/, NOTES);
+    const notes = bundleNotesSchema.safeParse(
+      notesFile !== n && names.includes(notesFile)
+        ? readJson(data(notesFile), notesFile).notes
+        : [],
+    );
+    if (!notes.success) throw new ZipReadError("badFile", notesFile);
     const folder = ensureFolder(n.split("/").slice(0, -1));
     const { title, body, tags, variables, meta } = parsed.file;
     prompts.push({
@@ -365,6 +382,7 @@ function buildBundle(entries: Record<string, Uint8Array>, zipName: string): ZipR
       variables,
       tags,
       meta,
+      notes: notes.data,
     });
   }
   if (prompts.length === 0) throw new ZipReadError("empty");

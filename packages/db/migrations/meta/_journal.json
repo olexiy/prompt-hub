@@ -43,6 +43,13 @@
       "when": 1798421664573,
       "tag": "0005_prompt_use",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798422083480,
+      "tag": "0006_prompt_note",
+      "breakpoints": true
     }
   ]
 }

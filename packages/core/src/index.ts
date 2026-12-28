@@ -13,6 +13,7 @@ export * from "./prefs";
 export * from "./promptfile";
 export * from "./projects";
 export * from "./projectzip";
+export * from "./notes";
 export * from "./routes";
 export * from "./search";
 export * from "./variables";

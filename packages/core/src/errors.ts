@@ -22,6 +22,8 @@ export const API_ERRORS = {
   tokenNotAllowed: "This API token is not allowed to do this",
   checkToken: "Check the name, permissions and lifetime of the token",
   wrongPassword: "The password is wrong",
+  checkNote: "Check the note: it needs text, at most 1500 characters",
+  tooManyNotes: "This prompt has 50 notes already. Delete one first.",
   tooManyTokens: "You have 20 tokens already. Revoke one first.",
   badPrefs: "Unknown language or theme",
   checkProject: "Check the project name and URL slug",

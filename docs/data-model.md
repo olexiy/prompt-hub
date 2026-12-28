@@ -19,6 +19,7 @@ erDiagram
   project |o--o{ api_token : "may limit"
   app_user ||--o{ prompt_use : has
   prompt ||--o{ prompt_use : "starred, copied"
+  prompt ||--o{ prompt_note : has
 ```
 
 | Table                              | Purpose                              | Notes                                                                                                                                                                              |
@@ -32,6 +33,7 @@ erDiagram
 | `invite`                           | single-use invites (Phase 2)         | only a hash of the code                                                                                                                                                            |
 | `api_token`                        | personal API tokens (#84)            | SHA-256 of the token, scopes, optional project, expiry, last use                                                                                                                   |
 | `prompt_use`                       | favourites and last copy (#104)      | per user and prompt: starred since, last copied at                                                                                                                                 |
+| `prompt_note`                      | private notes on a prompt (#106)     | text up to 1500 characters, optional version; read by owner routes only                                                                                                            |
 | `plan_limit`                       | limits per plan                      | seeded: FREE 25 projects / 250 prompts, PRO unlimited; enforced from v3                                                                                                            |
 
 ## Rules
