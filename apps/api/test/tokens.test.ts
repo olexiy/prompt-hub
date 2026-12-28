@@ -75,8 +75,10 @@ describe("a write token for one project", () => {
       const { token } = await newToken(s);
       const base = `/api/projects/${s.handle}`;
 
-      expect((await call(token, "POST", `${base}/comfy/prompts`, prompt("new"))).status).toBe(201);
-      const version = await call(token, "POST", `${base}/comfy/versions/new`, { body: "v2" });
+      expect((await call(token, "POST", `${base}/comfy/prompts`, prompt("second"))).status).toBe(
+        201,
+      );
+      const version = await call(token, "POST", `${base}/comfy/versions/second`, { body: "v2" });
       expect(version.status).toBe(201);
 
       // The other project answers as if it did not exist.
